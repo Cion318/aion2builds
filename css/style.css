@@ -515,3 +515,26 @@ body.home .hero, body.home .lede, body.home .subnav { display: none; }
 .modes button { white-space: nowrap; line-height: 1.35; }
 .modes button:last-child { padding-right: 14px; }
 .subnav .in { padding-right: 6px; }
+
+/* ---- in-game Macro window replica ---- */
+.hms { position: absolute; bottom: 2px; right: 2px; z-index: 2; display: flex; gap: 2px; }
+.hms .hm { position: static; }
+.mwin2 { align-self: start; display: flex; flex-direction: column; min-width: 0; border-radius: 6px; overflow: hidden; border: 1px solid #3a4152; background: #1f232c; box-shadow: 0 6px 22px rgba(0, 0, 0, .35); }
+.mw-top { display: grid; justify-items: center; gap: 2px; padding: 12px 14px 10px; background: linear-gradient(180deg, #2b303b, #232731); border-bottom: 1px solid #3a4152; text-align: center; }
+.mw-top b { font: 400 20px var(--f-display); color: #f1f3f6; }
+.mw-nm { font-size: 13px; font-weight: 600; color: var(--gold); }
+.mw-bind { font: 500 11px var(--f-mono); color: #9aa3b2; }
+.mw-body { padding: 6px 18px 4px; }
+.mw-e { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; padding-top: 12px; }
+.mw-n { font: 400 30px var(--f-display); color: #d8d2c4; }
+.mw-c { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.mw-ic { position: relative; display: inline-grid; border: 1px solid #000; box-shadow: 0 0 0 1px #4a5160; }
+.mw-ic .ico { width: 60px; height: 60px; border-radius: 0; }
+.mw-k { position: absolute; top: 1px; left: 3px; font: 700 12px var(--f-body); color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.mw-lv { position: absolute; bottom: 1px; right: 3px; font: 700 11px var(--f-body); color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.mw-c b { font-size: 14.5px; color: #f1f3f6; }
+.mw-s { font-size: 11.5px; color: #8d96a6; }
+.mw-d { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; font-size: 13.5px; font-weight: 600; color: #e6e9ee; }
+.mw-d::before, .mw-d::after { content: ""; flex: 1; height: 1px; background: #3a4152; }
+.mw-box { min-width: 78px; text-align: center; padding: 3px 10px; border: 1px solid #4a5160; background: #12151b; font-family: var(--f-mono); }
+.mw-note { margin-top: auto; padding: 12px 16px; font-size: 12.5px; color: #a3abb9; border-top: 1px solid #3a4152; background: #1a1d24; line-height: 1.5; }

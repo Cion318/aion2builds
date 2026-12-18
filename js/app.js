@@ -518,26 +518,33 @@
   function kindTag(k) { return '<span class="tag ' + (k === "macro" || k === "line" ? "hyb" : k === "hold" ? "ok" : "pve") + '">' + ({ macro: "in-game macro", line: "macro column", manual: "press by hand", hold: "hold", razer: "Mouse macro", empty: "free" })[k] + "</span>"; }
   // In-game quick bar: 12 hotkey columns, rows 3..0 above the key row; row 0 (bottom) is checked first.
   function hotbar(bar, macs) {
-    var used = {}; (macs || []).forEach(function (q, i) { q.entries.forEach(function (e) { (used[e[0]] = used[e[0]] || []).push(i + 1); }); });
+    var used = {}; (macs || []).forEach(function (q, i) { q.entries.forEach(function (e) { var u = (used[e[0]] = used[e[0]] || []); if (u.indexOf(i + 1) < 0) u.push(i + 1); }); });
     var cols = bar.map(function (b, i) {
       var cells = "";
       for (var r = 3; r >= 0; r--) { var n = b[1][r]; cells += '<div class="sbc' + (n ? " on" : "") + '">' + (n ? skIcon(n, "mini") : "") + "</div>"; }
       var k0 = b[1][0];
-      var key = '<div class="sbk k-' + b[2] + '" title="' + b[0] + ": " + (b[1].join(" › ") || "free").replace(/"/g, "") + '">' + (k0 ? skIcon(k0, "mini") : "") + '<span class="hk">' + b[0] + "</span>" + (used[b[0]] ? '<span class="hm">M' + used[b[0]].join(",") + "</span>" : "") + (b[2] === "hold" ? '<span class="hm h">hold</span>' : "") + "</div>";
+      var key = '<div class="sbk k-' + b[2] + '" title="' + b[0] + ": " + (b[1].join(" › ") || "free").replace(/"/g, "") + '">' + (k0 ? skIcon(k0, "mini") : "") + '<span class="hk">' + b[0] + "</span>" + (used[b[0]] ? '<span class="hms">' + used[b[0]].map(function (n) { return '<span class="hm">M' + n + "</span>"; }).join("") + "</span>" : "") + (b[2] === "hold" ? '<span class="hm h">hold</span>' : "") + "</div>";
       return '<div class="sbcol k-' + b[2] + (i === 4 || i === 8 ? " gap" : "") + '">' + cells + key + "</div>";
     }).join("");
     var rows = '<div class="sbrows"><span>3</span><span>2</span><span>1</span><span>0</span><span></span></div>';
     var legend = bar.filter(function (b) { return b[1].length; }).map(function (b) {
-      return '<div class="hl"><span class="hk2">' + b[0] + '</span><div class="hlb"><div class="hlt">' + b[1].map(function (n, i) { return (i ? '<span class="arr">›</span>' : "") + skIcon(n, "tiny") + "<b>" + n + "</b>"; }).join("") + kindTag(b[2]) + (used[b[0]] ? '<span class="tag hyb">Macro ' + used[b[0]].join(", ") + "</span>" : "") + '</div><span class="sub">' + b[3] + "</span></div></div>";
+      return '<div class="hl"><span class="hk2">' + b[0] + '</span><div class="hlb"><div class="hlt">' + b[1].map(function (n, i) { return (i ? '<span class="arr">›</span>' : "") + skIcon(n, "tiny") + "<b>" + n + "</b>"; }).join("") + kindTag(b[2]) + (used[b[0]] ? used[b[0]].map(function (n) { return '<span class="tag hyb">Macro ' + n + "</span>"; }).join("") : "") + '</div><span class="sub">' + b[3] + "</span></div></div>";
     }).join("");
     return '<div class="sb"><div class="sbgrid">' + cols + rows + "</div></div>" + '<div class="hlegend">' + legend + "</div>";
   }
   // In-game macro window: numbered entries (one hotkey column each) with a delay.
+  // Drawn like the in-game Macro window: numbered entries, skill icon with key and level, name, delay box.
   function macroCard(q, i, bar) {
     var col = function (k) { return bar.filter(function (b) { return b[0] === k; })[0] || [k, [], "empty", ""]; };
-    return '<div class="card mwin"><div class="tags"><span class="tag hyb">Macro ' + (i + 1) + '</span><span class="tag">' + q.bind + "</span></div><h3>" + q.name + "</h3>" +
-      q.entries.map(function (e, j) { var c = col(e[0]); return '<div class="ment"><span class="mn">' + (j + 1) + '</span><span class="mic">' + (c[1][0] ? skIcon(c[1][0]) : "") + '<span class="hk">' + e[0] + '</span></span><div><b>Column ' + e[0] + "</b><div class=\"sub\">" + (c[1].join(" › ") || "empty") + '</div></div><span class="mdl">Delay <span class="mono">' + e[1] + " ms</span></span></div>"; }).join("") +
-      '<p class="sub">' + q.note + "</p></div>";
+    var lvOf = function (n) { var S = C().skills, r = (S.active || []).concat(S.passive || []).filter(function (x) { return x[0] === n; })[0]; return r ? parseInt(state.mode === "pve" ? r[1] : r[2]) || "" : ""; };
+    var ents = q.entries.map(function (e, j) {
+      var c = col(e[0]), sk = c[1][0], lv = sk ? lvOf(sk) : "";
+      return '<div class="mw-e"><span class="mw-n">' + (j + 1) + '</span><div class="mw-c"><span class="mw-ic">' + (sk ? skIcon(sk) : "") + '<span class="mw-k">' + e[0] + "</span>" + (lv ? '<span class="mw-lv">Lv. ' + lv + "</span>" : "") + "</span>" +
+        "<b>" + (sk || "Column " + e[0]) + "</b>" + (c[1].length > 1 ? '<span class="mw-s">Key ' + e[0] + " also fires: " + c[1].slice(1).join(" › ") + "</span>" : "") + "</div></div>" +
+        '<div class="mw-d"><span>Delay</span><span class="mw-box">' + e[1] + "</span><span>ms</span></div>";
+    }).join("");
+    return '<div class="mwin2"><div class="mw-top"><b>Macro ' + (i + 1) + '</b><span class="mw-nm">' + q.name.replace(/^Macro \d+ · /, "") + '</span><span class="mw-bind">' + q.bind + "</span></div>" +
+      '<div class="mw-body">' + ents + '</div><p class="mw-note">' + q.note + "</p></div>";
   }
   /* ---------- shell ---------- */
   function svgI(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
