@@ -7,6 +7,8 @@
  * strongest per class by current combat power and rebuilds:
  *   js/data/gear-meta.js    Soul Binding lines and items per gear slot (PvE block; the PvP block is kept)
  *   js/data/arcana-meta.js  Arcana card usage and the most rolled skill lines per card
+ *   js/data/arcana-pools.js which skills roll on which Arcana card and on rings (for the Arcana calculator);
+ *                           merged with the old file, so skills seen once stay in the pool
  *
  * No dependencies, Node 20+. Polite by design: one request at a time with a pause in between.
  * Env: SAMPLE (characters per class, default 16), CHECK (roster entries checked per class, default 24),
@@ -171,6 +173,23 @@ function arcanaFor(chars, parts) {
   return { cards, best };
 }
 
+/* Skill pools for the Arcana calculator: every skill seen on an Arcana card or a ring.
+   Parchment / Compass / Bell / Mirror roll a fixed part of the skills (the skill's "home"), Chalice and Scales roll all.
+   Rings roll actives. Entry: [name, A/P, icon, home card or "", 1 = rolls on rings]. Merged with the old pool. */
+const HOMES = ["Parchment", "Compass", "Bell", "Mirror"];
+function poolsFor(chars, parts, old) {
+  const m = new Map((old?.skills || []).map((s) => [s[0], s.slice()]));
+  const get = (s) => { if (!m.has(s.name)) m.set(s.name, [s.name, /Passive/i.test(s.icon) ? "P" : "A", s.icon, "", 0]); const e = m.get(s.name); if (s.icon) e[2] = s.icon; return e; };
+  for (const c of chars) for (const p of c.pieces) {
+    const i = ARCANA_SLOTS.indexOf(p.slotName);
+    if (i > -1) for (const s of p.skills) { const e = get(s); if (HOMES.includes(parts[i])) e[3] = parts[i]; }
+    else if (/^Ring/.test(p.slotName)) for (const s of p.skills) get(s);
+  }
+  for (const e of m.values()) { if (e[3] === "Bell" || e[3] === "Mirror") e[1] = "P"; e[4] = e[1] === "A" ? 1 : 0; } // Bell / Mirror roll passives only
+  const skills = [...m.values()].sort((a, b) => a[1].localeCompare(b[1]) || (HOMES.indexOf(a[3]) + 9) % 9 - (HOMES.indexOf(b[3]) + 9) % 9 || a[0].localeCompare(b[0]));
+  return { skills };
+}
+
 /* ---------- read / write the data files ---------- */
 async function loadGlobal(rel, name) {
   const src = await readFile(path.join(ROOT, rel), "utf8");
@@ -187,6 +206,7 @@ async function main() {
   const roster = JSON.parse(await readFile(path.join(ROOT, "scripts/roster.json"), "utf8"));
   const gear = await loadGlobal("js/data/gear-meta.js", "AION_GEARMETA");
   const arc = await loadGlobal("js/data/arcana-meta.js", "AION_ARCMETA");
+  const pools = await loadGlobal("js/data/arcana-pools.js", "AION_ARCPOOL").catch(() => ({ classes: {} }));
 
   const pc = await getJSON(`${SITE}/en-us/api/gameinfo/pcdata`, { region: "eu" });
   if (!pc?.pcDataList?.length) throw new Error("NCSoft class list not reachable; nothing changed.");
@@ -205,6 +225,7 @@ async function main() {
     gear.classes[cls] = { pve: g.lines, pvp: old.pvp || g.lines, items: g.items, icons: { ...(old.icons || {}), ...g.icons } };
     const a = arcanaFor(chars, arc.parts);
     arc.classes[cls] = { cards: a.cards, best: a.best };
+    pools.classes[cls] = poolsFor(chars, arc.parts, pools.classes[cls]);
     updated.push(`${cls} (${chars.length})`);
   }
   log(`\n${requests} requests. Updated: ${updated.join(", ") || "none"}. Kept old: ${skipped.join(", ") || "none"}.`);
@@ -229,7 +250,12 @@ async function main() {
     `/* Arcana meta, built ${date} by scripts/update-meta.mjs from NCSoft's public AION 2 character info (${sample}).\n` +
     `   cards: [slot, art, name, share%, alsoArt, alsoName, alsoShare]; best: part -> [skill, share%, A/P, icon] */\n` +
     `window.AION_ARCMETA = ${JSON.stringify(arc)};\n`);
-  log("Wrote js/data/gear-meta.js and js/data/arcana-meta.js");
+  pools.date = date;
+  await writeFile(path.join(ROOT, "js/data/arcana-pools.js"),
+    `/* Arcana calculator skill pools, built ${date} by scripts/update-meta.mjs from NCSoft's public AION 2 character info, merged with earlier runs.\n` +
+    `   skills: [name, A/P, icon, home card (Parchment / Compass / Bell / Mirror; Chalice and Scales roll every skill), 1 = rolls on rings] */\n` +
+    `window.AION_ARCPOOL = ${JSON.stringify(pools)};\n`);
+  log("Wrote js/data/gear-meta.js, js/data/arcana-meta.js and js/data/arcana-pools.js");
 }
 
 main().catch((e) => { console.error(e.message || e); process.exit(1); });
