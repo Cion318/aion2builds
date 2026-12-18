@@ -143,7 +143,7 @@ window.AION_CLASSES = window.AION_CLASSES || {};
         ["Natura", "Precision and Crit Resist; helps hold the 50 % Crit cap.", "PvE Damage Boost 2–4 %", "Endurance", "Max-level bonus: Stamina +9, Crit Resist +2, Precision +1"],
         ["Fera", "Accuracy: the first stat for support DPS and a PvP stat.", "Weapon Damage Boost 1.5–3 %", "PvE Tolerance", "Max-level bonus: Accuracy +2, Dexterity +1, mount speed +3"],
         ["Varian", "HP and Evasion for the bruiser PvP build.", "Front Attack Damage Boost 1.5–3 %", "Endurance", "Max-level bonus: Evasion +2, Constitution +1"],
-        ["Special", "The only wheel with Double Chance in slot 4 (Impact Hit and Undefeated Mantra add Double Chance too).", "Double Chance 1.5–3 %", "Damage Tolerance", "No owned effect"]
+        ["Special", "Only wheel with Double Chance in slot 4 (Impact Hit and Undefeated Mantra add more).", "Double Chance 1.5–3 %", "Damage Tolerance", "No owned effect"]
       ],
       slots: [["1 and 5", "Attack Bonus 8–16 (or Max Attack)", "Attack Bonus"], ["2 and 8", "HP Increase 0.8–1.6 %", "HP Increase"], ["3, 6 and 9", "Critical Hit or Accuracy Bonus 20–40", "Critical Hit and Accuracy Bonus"], ["4", "Wheel line (see the cards)", "Wheel line"], ["7", "PvE Damage Tolerance 2–4 %", "Damage Tolerance"]],
       rolling: T.pets.rolling || ["Bring all five wheels to Insight 10 first and lock nothing before that", "Set Auto Analyze to Unique or Heroic and lock only lines close to the maximum", "Lock order: slots 1, 4, 5, then 3, 6, 9, then 2, 7, 8"],

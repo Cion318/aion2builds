@@ -202,7 +202,7 @@
         '<div class="pz-2"><span>or ' + n[0] + '</span><span class="pz-v">' + n[1] + "</span></div></div></div>";
     }).join("");
     return '<article class="pz"><header><span class="pz-i">' + (i + 1) + '</span><div><h3>' + g + '</h3><span class="pz-lv">Insight Lv. 10</span></div></header>' +
-      (wheel ? '<p class="pz-w">' + wheel[1] + "</p>" : "") + '<div class="pz-rows">' + rows + "</div>" +
+      (wheel ? '<p class="pz-w" title="' + wheel[1].replace(/"/g, "") + '">' + wheel[1] + "</p>" : "") + '<div class="pz-rows">' + rows + "</div>" +
       (wheel ? '<footer><span>Max-level bonus</span>' + wheel[4].replace(/^Max-level bonus: /, "") + "</footer>" : "") + "</article>";
   }
   function pets(m) {
