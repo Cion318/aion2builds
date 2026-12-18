@@ -218,6 +218,7 @@ async function main() {
   gear.sample = arc.sample = sample;
   gear.date = arc.date = date;
   gear.updated = arc.updated = new Date().toISOString();
+  gear.rosterUpdated = roster.updated; // the site warns when the top-player list is older than 7 days
 
   await writeFile(path.join(ROOT, "js/data/gear-meta.js"),
     `/* Soul Binding meta per gear slot, built ${date} by scripts/update-meta.mjs from NCSoft's public AION 2 character info.\n` +

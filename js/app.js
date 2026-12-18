@@ -692,4 +692,22 @@
   if (["pve", "pvp", "bf"].indexOf(h[1]) > -1) state.mode = h[1];
   if (R[h[2]]) state.tab = h[2];
   renderAll();
+  staleBadge();
+
+  /* Bottom-right warning: top-player list (scripts/roster.json) older than 7 days, or the daily update stopped. */
+  function staleBadge() {
+    var G = window.AION_GEARMETA; if (!G) return;
+    var day = 864e5, now = Date.now(), msgs = [];
+    var roster = G.rosterUpdated ? Date.parse(G.rosterUpdated + "T00:00:00") : NaN;
+    if (!isNaN(roster) && now - roster > 7 * day) msgs.push("Top-player list is " + Math.floor((now - roster) / day) + " days old. Check the top players and refresh the list.");
+    var upd = G.updated ? Date.parse(G.updated) : NaN;
+    if (!isNaN(upd) && now - upd > 3 * day) msgs.push("Daily data update has not run since " + G.date + ". Check the GitHub Action.");
+    if (!msgs.length) return;
+    var el = document.createElement("aside");
+    el.className = "stale-badge"; el.setAttribute("role", "status");
+    el.innerHTML = '<b>⚠ Data check needed</b>' + msgs.map(function (m) { return "<span>" + m + "</span>"; }).join("") +
+      '<a href="' + REFRESH_URL + '" target="_blank" rel="noopener">Open the update workflow</a><button type="button" aria-label="Hide">×</button>';
+    el.querySelector("button").addEventListener("click", function () { el.remove(); });
+    document.body.appendChild(el);
+  }
 })();

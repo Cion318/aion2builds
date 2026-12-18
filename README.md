@@ -16,6 +16,8 @@ Private fan project. Not affiliated with NCSoft. Item and card art loads from th
    and reads the gear, Soul Binding lines and Arcana of the strongest 16.
 3. If the data changed, the workflow commits it and GitHub Pages republishes the site.
 
+The top-player list (`scripts/roster.json`, field `updated`) should be refreshed weekly: after 7 days the site shows a warning bottom right (also when the daily update has not run for 3 days).
+
 Refresh by hand: the **↻ Refresh data** tag on the Arcana and Stats & Gear tabs opens the workflow page.
 Click **Run workflow** there (only the repo owner can). Run it locally with `node scripts/update-meta.mjs`
 (Node 22; `ONLY=cleric SAMPLE=6 CHECK=8` for a quick test).

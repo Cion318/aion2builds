@@ -542,3 +542,9 @@ body.home .hero, body.home .lede, body.home .subnav { display: none; }
 .mw-note { margin-top: auto; padding: 12px 16px; font-size: 12.5px; color: #a3abb9; border-top: 1px solid #3a4152; background: #1a1d24; line-height: 1.5; }
 /* pet board intro line: same height on every board */
 .pz-w { box-sizing: border-box; height: calc(2 * 1.4em + 16px); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* stale data warning, bottom right */
+.stale-badge { position: fixed; right: 18px; bottom: 18px; z-index: 50; max-width: 340px; display: flex; flex-direction: column; gap: 6px; padding: 12px 34px 12px 14px; border-radius: 12px; background: #2a1d08; border: 1px solid #c98a1b; color: #f3d9a4; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+.stale-badge b { color: #ffc34d; font-size: 13.5px; }
+.stale-badge a { color: #ffc34d; font-weight: 600; }
+.stale-badge button { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: #f3d9a4; font-size: 18px; cursor: pointer; line-height: 1; }
