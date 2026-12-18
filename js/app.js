@@ -52,6 +52,18 @@
       '<div class="card"><h3>Rotation · ' + ({ pve: "PvE", pvp: "PvP", bf: "Battlefield" })[m] + '</h3><ol class="order">' + rot.map(function (x) { return "<li><span>" + x + "</span></li>"; }).join("") + '</ol><div class="tags"><span class="tag derived">derived</span></div></div>' ;
   }
 
+  /* ---------- DATA SOURCE TAGS + MANUAL REFRESH ---------- */
+  /* The daily GitHub Action (.github/workflows/update-meta.yml) rewrites gear-meta.js and arcana-meta.js.
+     A static page cannot start it without a secret token, so the button opens the workflow page,
+     where the repo owner clicks "Run workflow". */
+  var REFRESH_URL = "https://github.com/cion318/aion2builds/actions/workflows/update-meta.yml";
+  function dataTags(X, fallback) {
+    return '<span class="tag ok">' + (X.srcName || "aion2index.com") + " · " + X.date + '</span><span class="tag derived">' + (X.sample || fallback) + "</span>";
+  }
+  function refreshTag() {
+    return '<a class="tag refresh" href="' + REFRESH_URL + '" target="_blank" rel="noopener" title="Updates every day at 08:00 German time. To refresh now: open the workflow on GitHub, click Run workflow (repo owner only). New data shows about 30 minutes later.">↻ Refresh data</a>';
+  }
+
   /* ---------- SOUL BINDING META PER SLOT (aion2index look) ---------- */
   var GRADE = { Unique: "#FFD45C", Epic: "#C08BFF", Legend: "#6CB8FF", Rare: "#5BD69A" };
   function gmIcon(G, file, cls, title) {
@@ -77,9 +89,9 @@
         '<div class="gmh"><span>Aim for, best first</span><span>Top ' + C().name + "s</span></div>" + rows + "</article>";
     }).join("");
     return head("Soul Binding · best lines per gear piece", "What the strongest " + C().name + "s on EU roll on each piece (" + lab + " meta). ★ Best = on 75 %+ of the top players. The first " + "5 lines (6 on weapons, 4 god stats on bracelets) are the set to aim for; the rest are alternatives. Values are the highest seen on a Unique piece.") +
-      '<div class="tags">' + modeTag(m === "bf" ? "pvp" : m) + '<span class="tag ok">aion2index.com · ' + G.date + '</span><span class="tag derived">EU top 50, 16 characters sampled</span></div>' +
+      '<div class="tags">' + modeTag(m === "bf" ? "pvp" : m) + (mode === "pvp" && G.pvpDate ? '<span class="tag ok">aion2index.com · ' + G.pvpDate + '</span><span class="tag derived">PvP lines: last manual read</span>' : dataTags(G, "EU top 50, 16 characters sampled")) + refreshTag() + "</div>" +
       '<div class="gcards">' + cards + "</div>" +
-      '<p class="sub">Source: <a href="' + G.src + state.cls + '" target="_blank" rel="noopener">aion2index ' + C().name + " meta</a> and the upgrade pages of the sampled characters. Item icons load from the official AION 2 asset server, so they need an internet connection.</p>";
+      '<p class="sub">Source: ' + (G.srcName && !(mode === "pvp" && G.pvpDate) ? '<a href="' + G.src + '" target="_blank" rel="noopener">' + G.srcName + "</a> of the sampled characters (their current gear), refreshed every day at 08:00 German time." : '<a href="https://aion2index.com/classes/' + state.cls + '" target="_blank" rel="noopener">aion2index ' + C().name + " meta</a> and the upgrade pages of the sampled characters.") + " Item icons load from the official AION 2 asset server, so they need an internet connection.</p>";
   }
   /* ---------- GEAR (Season 2) ---------- */
   function gear(m) {
@@ -168,8 +180,8 @@
         (best.length ? '<div class="ar-st"><span class="ar-d">' + stars + '</span><span>best ' + best.length + " skill lines</span></div>" + rows : "") +
         (c[5] ? '<p class="ar-also">Also played: ' + c[5] + " (" + c[6] + "%)</p>" : "") + "</div></article>";
     }).join("");
-    return head("Arcana cards of the top players", "Most used card per slot among the strongest " + C().name + "s on aion2index, with the four skill lines they roll most (share of players).") +
-      '<div class="tags"><span class="tag ok">aion2index.com · ' + A.date + '</span><span class="tag derived">' + (hasBest ? "KR top players by item level" : "card usage only, no skill-line data yet") + "</span></div>" +
+    return head("Arcana cards of the top players", "Most used card per slot among the strongest " + C().name + "s on EU, with the four skill lines they roll most (share of players).") +
+      '<div class="tags">' + dataTags(A, hasBest ? "KR top players by item level" : "card usage only, no skill-line data yet") + refreshTag() + "</div>" +
       '<div class="arcs">' + cards + "</div>";
   }
   function arcana(m) {
@@ -680,4 +692,22 @@
   if (["pve", "pvp", "bf"].indexOf(h[1]) > -1) state.mode = h[1];
   if (R[h[2]]) state.tab = h[2];
   renderAll();
+  staleBadge();
+
+  /* Bottom-right warning: top-player list (scripts/roster.json) older than 7 days, or the daily update stopped. */
+  function staleBadge() {
+    var G = window.AION_GEARMETA; if (!G) return;
+    var day = 864e5, now = Date.now(), msgs = [];
+    var roster = G.rosterUpdated ? Date.parse(G.rosterUpdated + "T00:00:00") : NaN;
+    if (!isNaN(roster) && now - roster > 7 * day) msgs.push("Top-player list is " + Math.floor((now - roster) / day) + " days old. Check the top players and refresh the list.");
+    var upd = G.updated ? Date.parse(G.updated) : NaN;
+    if (!isNaN(upd) && now - upd > 3 * day) msgs.push("Daily data update has not run since " + G.date + ". Check the GitHub Action.");
+    if (!msgs.length) return;
+    var el = document.createElement("aside");
+    el.className = "stale-badge"; el.setAttribute("role", "status");
+    el.innerHTML = '<b>⚠ Data check needed</b>' + msgs.map(function (m) { return "<span>" + m + "</span>"; }).join("") +
+      '<a href="' + REFRESH_URL + '" target="_blank" rel="noopener">Open the update workflow</a><button type="button" aria-label="Hide">×</button>';
+    el.querySelector("button").addEventListener("click", function () { el.remove(); });
+    document.body.appendChild(el);
+  }
 })();
