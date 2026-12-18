@@ -9,7 +9,7 @@ Private fan project. Not affiliated with NCSoft. Item and card art loads from th
 ## Daily data update
 
 `.github/workflows/update-meta.yml` runs every day at 08:00 German time (and on demand) and rewrites
-`js/data/gear-meta.js` and `js/data/arcana-meta.js` from NCSoft's public AION 2 character info:
+`js/data/gear-meta.js`, `js/data/arcana-meta.js` and `js/data/arcana-pools.js` from NCSoft's public AION 2 character info:
 
 1. `scripts/roster.json` lists the EU top 50 per class (from the aion2index ranking, copied by hand).
 2. `scripts/update-meta.mjs` looks up the first 24 of each class, sorts them by their current combat power,
@@ -24,3 +24,15 @@ Click **Run workflow** there (only the repo owner can). Run it locally with `nod
 
 The PvP Soul Binding block is not rebuilt (the API only shows the gear a character wears now); it keeps the
 last manual read. Refresh `scripts/roster.json` now and then, when the top of the ranking changes.
+
+## Arcana calculator
+
+Tab **Arcana Calc** (`js/arcana-calc.js`): pick up to six skills with a current and a target level, enter the
+skill lines your two rings already have (or leave them on *Auto*), and it lays out the skill lines for all six
+Arcana cards. The search is exact; the skill order is the priority when not every target fits.
+
+Rules it uses (checked on real cards): 4 different lines per card, +1 to +4 each, lines add up to 4 + enhancement
+on Unique cards (Legend one less); Parchment and Compass roll actives, Bell and Mirror passives, each skill on one
+of them; Chalice and Scales roll every skill; a ring line is +1 and rings roll actives.
+The skill pools per class are in `js/data/arcana-pools.js`; the daily update adds every skill it sees on a card or ring.
+Inputs are saved in the browser per class.
