@@ -42,10 +42,10 @@
   function barSection(m) {
     var S = window.AION_S2, X = X2(); if (!X || !X.bar) return "";
     var bar = pick(X.bar, m), mac = pick(X.macros, m) || [], man = pick(X.manual, m) || [], rot = pick(X.rotation, m) || [], lv = pick(X.levels, m);
-    return head("Skill bar", "Drawn like the in-game quick bar. Each key holds up to 4 skills in rows 0–3. Row 0 (bottom, also shown on the key) fires first; if it is not ready the key fires row 1, then 2, then 3. Blue = column used by an in-game macro (M1 = Macro 1), orange = press by hand, green = hold. Hover a slot for details.") +
+    return head("Skill bar", "Drawn like the in-game quick bar. Each key holds up to 4 skills in rows 0–3. Row 0 (bottom, also shown on the key) fires first; if it is not ready the key fires row 1, then 2, then 3. Blue = column in your macro: M1 = 1st position in the macro, M2 = 2nd and so on. Orange = press by hand, green = hold. Hover a slot for details.") +
       '<div class="tags">' + modeTag(m) + '<span class="tag derived">' + (X.barSource || "derived from KR setups") + "</span></div>" + (m === "bf" ? bfS2() : "") +
       hotbar(bar, mac) + (lv ? '<div class="note"><b>Skill levels.</b> ' + lv + "</div>" : "") +
-      head("In-game macros", "Built with the macro window in the game. Each macro entry is one hotkey column with its delay.") +
+      head("In-game macro", "One macro on one key. It holds an ordered list of hotkey columns (Skill window › Macro › Add Macro). While you hold the key it fires the first position that is ready, from top to bottom. M1, M2 … on the skill bar are these positions.") +
       '<div class="grid wide"><div class="card"><h3>How the macro system works</h3>' + ul(S.macro.how) + '<div class="tags"><span class="tag ok">from guides</span></div></div>' + mac.map(function (q, i) { return macroCard(q, i, bar); }).join("") + "</div>" +
       head("Pressed by hand", "Everything with a timing decision stays out of the macro, because manual input always wins over a running macro anyway.") +
       table(["Skill", "Why by hand"], man.map(function (r) { return [skIcon(r[0].split(/, | \/ /)[0], "tiny") + " " + r[0], r[1]]; })) +
@@ -527,10 +527,11 @@
     if (!code) return '<span class="ico ' + (cls || "") + '" title="' + name + '">' + fb + "</span>";
     return '<span class="ico ' + (cls || "") + '" title="' + name + '"><img alt="' + name + '" loading="lazy" src="assets/skills/' + code + '.webp" data-alt="' + S.iconBase + code + '.webp" onerror="if(this.dataset.alt){this.src=this.dataset.alt;delete this.dataset.alt}else{this.remove()}">' + fb + "</span>";
   }
-  function kindTag(k) { return '<span class="tag ' + (k === "macro" || k === "line" ? "hyb" : k === "hold" ? "ok" : "pve") + '">' + ({ macro: "in-game macro", line: "macro column", manual: "press by hand", hold: "hold", razer: "Mouse macro", empty: "free" })[k] + "</span>"; }
+  function ORD(n) { return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); }
+  function kindTag(k) { return '<span class="tag ' + (k === "macro" || k === "line" ? "hyb" : k === "hold" ? "ok" : "pve") + '">' + ({ macro: "in the macro", line: "in the macro", manual: "press by hand", hold: "hold", razer: "Mouse macro", empty: "free" })[k] + "</span>"; }
   // In-game quick bar: 12 hotkey columns, rows 3..0 above the key row; row 0 (bottom) is checked first.
   function hotbar(bar, macs) {
-    var used = {}; (macs || []).forEach(function (q, i) { q.entries.forEach(function (e) { var u = (used[e[0]] = used[e[0]] || []); if (u.indexOf(i + 1) < 0) u.push(i + 1); }); });
+    var used = {}, pos = 0; (macs || []).forEach(function (q) { q.entries.forEach(function (e) { pos++; (used[e[0]] = used[e[0]] || []).push(pos); }); });
     var cols = bar.map(function (b, i) {
       var cells = "";
       for (var r = 3; r >= 0; r--) { var n = b[1][r]; cells += '<div class="sbc' + (n ? " on" : "") + '">' + (n ? skIcon(n, "mini") : "") + "</div>"; }
@@ -540,7 +541,7 @@
     }).join("");
     var rows = '<div class="sbrows"><span>3</span><span>2</span><span>1</span><span>0</span><span></span></div>';
     var legend = bar.filter(function (b) { return b[1].length; }).map(function (b) {
-      return '<div class="hl"><span class="hk2">' + b[0] + '</span><div class="hlb"><div class="hlt">' + b[1].map(function (n, i) { return (i ? '<span class="arr">›</span>' : "") + skIcon(n, "tiny") + "<b>" + n + "</b>"; }).join("") + kindTag(b[2]) + (used[b[0]] ? used[b[0]].map(function (n) { return '<span class="tag hyb">Macro ' + n + "</span>"; }).join("") : "") + '</div><span class="sub">' + b[3] + "</span></div></div>";
+      return '<div class="hl"><span class="hk2">' + b[0] + '</span><div class="hlb"><div class="hlt">' + b[1].map(function (n, i) { return (i ? '<span class="arr">›</span>' : "") + skIcon(n, "tiny") + "<b>" + n + "</b>"; }).join("") + (used[b[0]] ? used[b[0]].map(function (n) { return '<span class="tag hyb">M' + n + " · " + ORD(n) + " in macro</span>"; }).join("") : kindTag(b[2] === "macro" || b[2] === "line" ? "manual" : b[2])) + '</div><span class="sub">' + b[3] + "</span></div></div>";
     }).join("");
     return '<div class="sb"><div class="sbgrid">' + cols + rows + "</div></div>" + '<div class="hlegend">' + legend + "</div>";
   }
@@ -551,11 +552,11 @@
     var lvOf = function (n) { var S = C().skills, r = (S.active || []).concat(S.passive || []).filter(function (x) { return x[0] === n; })[0]; return r ? parseInt(state.mode === "pve" ? r[1] : r[2]) || "" : ""; };
     var ents = q.entries.map(function (e, j) {
       var c = col(e[0]), sk = c[1][0], lv = sk ? lvOf(sk) : "";
-      return '<div class="mw-e"><span class="mw-n">' + (j + 1) + '</span><div class="mw-c"><span class="mw-ic">' + (sk ? skIcon(sk) : "") + '<span class="mw-k">' + e[0] + "</span>" + (lv ? '<span class="mw-lv">Lv. ' + lv + "</span>" : "") + "</span>" +
+      return '<div class="mw-e"><span class="mw-n" title="M' + (j + 1) + '">' + (j + 1) + '</span><div class="mw-c"><span class="mw-ic">' + (sk ? skIcon(sk) : "") + '<span class="mw-k">' + e[0] + "</span>" + (lv ? '<span class="mw-lv">Lv. ' + lv + "</span>" : "") + "</span>" +
         "<b>" + (sk || "Column " + e[0]) + "</b>" + (c[1].length > 1 ? '<span class="mw-s">Key ' + e[0] + " also fires: " + c[1].slice(1).join(" › ") + "</span>" : "") + "</div></div>" +
         '<div class="mw-d"><span>Delay</span><span class="mw-box">' + e[1] + "</span><span>ms</span></div>";
     }).join("");
-    return '<div class="mwin2"><div class="mw-top"><b>Macro ' + (i + 1) + '</b><span class="mw-nm">' + q.name.replace(/^Macro \d+ · /, "") + '</span><span class="mw-bind">' + q.bind + "</span></div>" +
+    return '<div class="mwin2"><div class="mw-top"><b>Macro</b><span class="mw-nm">' + q.name.replace(/^Macro \d+ · /, "") + '</span><span class="mw-bind">' + q.bind + "</span></div>" +
       '<div class="mw-body">' + ents + '</div><p class="mw-note">' + q.note + "</p></div>";
   }
   /* ---------- shell ---------- */
@@ -607,7 +608,7 @@
     }).join("");
     // 2 macros
     var mac = pick(X.macros, m) || [], rot = pick(X.rotation, m) || [];
-    var macBody = (mac.length ? '<div class="pcols"><div><h4>In-game macros</h4>' + mac.map(function (q, i) { return '<div class="line"><span class="mk">M' + (i + 1) + '</span><div class="lt"><b>' + q.name + '</b><span class="sub">' + q.bind + " · " + q.entries.length + (q.entries.length > 1 ? " entries" : " entry") + "</span></div></div>"; }).join("") + "</div>" : '<div class="pcols"><div>') +
+    var macBody = (mac.length ? '<div class="pcols"><div><h4>In-game macro · ' + mac[0].bind + '</h4>' + (function () { var p = 0, bar = pick(X.bar, m) || []; return mac.map(function (q) { return q.entries.map(function (e) { p++; var c = bar.filter(function (b) { return b[0] === e[0]; })[0], sk = c && c[1][0]; return '<div class="line"><span class="mk">M' + p + '</span>' + (sk ? skIcon(sk, "mini") : "") + '<div class="lt"><b>' + (sk || "Column " + e[0]) + '</b><span class="sub">Key ' + e[0] + " · " + ORD(p) + " in macro · " + e[1] + " ms" + (c && c[1].length > 1 ? " · then " + c[1].slice(1).join(" › ") : "") + "</span></div></div>"; }).join(""); }).join(""); })() + "</div>" : '<div class="pcols"><div>') +
       '<div><h4>Rotation</h4><ol class="order">' + rot.slice(0, 6).map(function (x) { return "<li><span>" + x + "</span></li>"; }).join("") + "</ol></div></div>";
     // 3 stigmas
     var lo = (c.stigmas.loadouts[m] || [])[0], stBody = "";
@@ -624,7 +625,7 @@
       (m === "bf" && window.AION_S2 ? bfS2() : "") +
       '<div class="sec-row"><span class="ri">↑</span><h2>Build priority</h2><span class="sub">Top to bottom: what to set up first</span></div>' +
       prio(1, "Core skills", "Highest target levels · first three specialties", '<span class="pill">' + core.length + " skills</span>", '<div class="lines">' + skillRows + "</div>", "skills") +
-      prio(2, "Skill bar &amp; macros", "In-game macros (no extra software) · rotation", '<span class="pill">' + mac.length + (mac.length === 1 ? " macro" : " macros") + "</span>", macBody, "macros") +
+      prio(2, "Skill bar &amp; macro", "One in-game macro, positions M1, M2 … · rotation", '<span class="pill">' + mac.reduce(function (a, q) { return a + q.entries.length; }, 0) + " positions</span>", macBody, "macros") +
       prio(3, "Daevanion path", "Stages in order · white boards share one pool", '<span class="pill">' + plans.length + " stages</span>", dvBody, "daevanion") +
       prio(4, "Arcana", "Six slots: one 4-set + one 2-set, skill lines first", "", arBody, "arcana") +
       prio(5, "Stat priority", "Soul Binding lines, wings, god stats", "", '<div class="stats">' + stBars + "</div>", "gear") +

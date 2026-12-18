@@ -31,7 +31,7 @@ window.AION_CLASSES.assassin.season2 = {
 
   bar: {
     pve: [
-      ["1", ["Heart Gore", "Savage Roar"], "line", "Heart Gore line: Heart Gore while it has casts (3, or 5 with specialty 5), otherwise Savage Roar → Back Kick to build Insignias. Used by Macro 2."],
+      ["1", ["Heart Gore", "Savage Roar"], "line", "Heart Gore line: Heart Gore while it has casts (3, or 5 with specialty 5), otherwise Savage Roar → Back Kick to build Insignias. Position 2 in the macro."],
       ["2", ["Ambush"], "manual", "Killing Intent refresh, about 1 s before it ends."],
       ["3", ["Savage Fang"], "manual", "5 Insignias + Killing Intent: opener and every burst."],
       ["4", ["Swift Contract", "Illusive Clone", "Triniel’s Dagger"], "manual", "Burst column: tap three times for Swift Contract, Illusive Clone, Triniel’s Dagger (each tap fires the next one that is ready)."],
@@ -42,7 +42,7 @@ window.AION_CLASSES.assassin.season2 = {
       ["5", [], "empty", "Free."],
       ["6", [], "empty", "Free."],
       ["RMB", ["Quick Slice"], "hold", "Filler and MP."],
-      ["T", ["Insignia Explosion"], "line", "Alone in its column: KR testing found it never misses a cooldown this way. Used by Macro 1."]
+      ["T", ["Insignia Explosion"], "line", "Alone in its column: KR testing found it never misses a cooldown this way. Position 1 in the macro."]
     ],
     pvp: [
       ["1", ["Heart Gore", "Savage Roar"], "line", "Heart Gore line between stuns. Used by the macro."],
@@ -61,9 +61,7 @@ window.AION_CLASSES.assassin.season2 = {
   },
   macros: {
     pve: [
-      { bind: "Mouse 4 (side button)", name: "Macro 1 · Insignia Explosion", entries: [["T", 10]], note: "Hold whenever you have 3+ Insignias; with specialty 3 you keep 2 after each explosion. On its own macro because KR players found that sharing one with Heart Gore and Savage Roar lowers Quick Slice hits and total damage (Inven, 18 Nov)." },
-      { bind: "Mouse 5 (side button)", name: "Macro 2 · Heart Gore line", entries: [["1", 10]], note: "Hold between bursts. Column 1 puts Heart Gore first, so its casts go out while Killing Intent is active." },
-      { bind: "(option)", name: "Lazy variant", entries: [["T", 10], ["2", 10], ["1", 10]], note: "Everything on one button with Ambush included. KR estimate: about 6–8 % less top-end damage than manual Ambush (Inven, 7 Dec)." }
+      { bind: "Mouse 4 (side button)", name: "Insignia Explosion › Heart Gore line", entries: [["T", 10], ["1", 10]], note: "Hold for the whole fight. Position 1 fires Insignia Explosion whenever it is ready and you have Insignias (with specialty 3 you keep 2 after each explosion); otherwise position 2 fires the Heart Gore line, so Heart Gore casts go out while Killing Intent is active. Ambush (column 2) stays manual. One-button option: add column 2 as position 2, about 6–8 % less top-end damage than pressing Ambush yourself (Inven, 7 Dec)." }
     ],
     pvp: [
       { bind: "Mouse 4 (side button)", name: "Heart Gore line", entries: [["1", 10]], note: "Damage between stuns. Insignia Explosion stays manual for the stun specialty." }
