@@ -185,7 +185,7 @@ function poolsFor(chars, parts, old) {
     if (i > -1) for (const s of p.skills) { const e = get(s); if (HOMES.includes(parts[i])) e[3] = parts[i]; }
     else if (/^Ring/.test(p.slotName)) for (const s of p.skills) get(s);
   }
-  for (const e of m.values()) e[4] = e[1] === "A" ? 1 : 0;
+  for (const e of m.values()) { if (e[3] === "Bell" || e[3] === "Mirror") e[1] = "P"; e[4] = e[1] === "A" ? 1 : 0; } // Bell / Mirror roll passives only
   const skills = [...m.values()].sort((a, b) => a[1].localeCompare(b[1]) || (HOMES.indexOf(a[3]) + 9) % 9 - (HOMES.indexOf(b[3]) + 9) % 9 || a[0].localeCompare(b[0]));
   return { skills };
 }
