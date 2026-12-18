@@ -548,3 +548,9 @@ body.home .hero, body.home .lede, body.home .subnav { display: none; }
 .stale-badge b { color: #ffc34d; font-size: 13.5px; }
 .stale-badge a { color: #ffc34d; font-weight: 600; }
 .stale-badge button { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: #f3d9a4; font-size: 18px; cursor: pointer; line-height: 1; }
+/* Arcana cards: same line count everywhere so rows line up */
+.arc h3 { line-height: 1.2; height: 2.4em; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ar-set, .ar-also { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-n b, .ar-n span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-l { min-height: 38px; }
+.ar-slot, .ar-u { z-index: 1; }

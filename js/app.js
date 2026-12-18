@@ -172,13 +172,13 @@
       var part = A.parts[i], best = K.best[part] || [], set = c[2].replace(/^\S+ of /, "");
       var stars = ""; for (var k = 0; k < 4; k++) stars += '<i class="' + (best[k] && best[k][1] >= 50 ? "on" : "") + '"></i>';
       var rows = best.map(function (b) {
-        return '<div class="ar-l"><span class="gmi sm">' + '<img alt="" loading="lazy" src="' + A.iconBase + b[3] + '" onerror="this.remove()"></span><span class="ar-n"><b>' + b[0] + '</b><span>' + (b[2] === "P" ? "Passive" : "Active") + " skill</span></span>" +
+        return '<div class="ar-l"><span class="gmi sm">' + '<img alt="" loading="lazy" src="' + A.iconBase + b[3] + '" onerror="this.remove()"></span><span class="ar-n"><b title="' + b[0] + '">' + b[0] + '</b><span>' + (b[2] === "P" ? "Passive" : "Active") + " skill</span></span>" +
           '<span class="ar-p">' + b[1] + '%</span><span class="ar-bar"><i style="width:' + b[1] + '%"></i></span></div>';
       }).join("");
       return '<article class="arc"><div class="ar-art"><span class="ar-slot">' + part + '</span><img alt="" loading="lazy" src="' + A.iconBase + c[1] + '" onerror="this.remove()"><span class="ar-u">Unique</span></div>' +
         '<div class="ar-b"><h3>' + c[2] + '</h3><span class="ar-set">' + set + " set · " + c[3] + "% of top players</span>" +
         (best.length ? '<div class="ar-st"><span class="ar-d">' + stars + '</span><span>best ' + best.length + " skill lines</span></div>" + rows : "") +
-        (c[5] ? '<p class="ar-also">Also played: ' + c[5] + " (" + c[6] + "%)</p>" : "") + "</div></article>";
+        (c[5] ? '<p class="ar-also" title="' + c[5] + '">Also played: ' + c[5] + " (" + c[6] + "%)</p>" : "") + "</div></article>";
     }).join("");
     return head("Arcana cards of the top players", "Most used card per slot among the strongest " + C().name + "s on EU, with the four skill lines they roll most (share of players).") +
       '<div class="tags">' + dataTags(A, hasBest ? "KR top players by item level" : "card usage only, no skill-line data yet") + refreshTag() + "</div>" +
