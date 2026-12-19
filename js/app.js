@@ -637,7 +637,7 @@
     return barSection(m);
   }
   /* ---------- LANDING PAGE ---------- */
-  var TABDESC = { overview: "The whole build on one page, in the order you set it up.", skills: "Skill levels, specialties, passives and the five stigmas by shard budget.", macros: "Quick bar layout, in-game macros and the rotation.", daevanion: "Board paths stage by stage, drawn like the in-game boards.", arcana: "The six cards top players run, with their best skill lines.", acalc: "Pick up to six skills and targets, add your rings, get the Arcana lines to roll.", gear: "Best Soul Binding lines per gear piece from top players.", pets: "All five Genus Insight boards with the lines to lock.", pantheon: "Colossus, statues and artworks for your faction." };
+  var TABDESC = { overview: "The whole build on one page, in the order you set it up.", skills: "Skill levels, specialties, passives and the five stigmas by shard budget.", macros: "Quick bar layout, in-game macros and the rotation.", daevanion: "Board paths stage by stage, drawn like the in-game boards.", arcana: "The six cards top players run, with their best skill lines.", acalc: "Pick up to eight active and eight passive skills, add your rings, get the Arcana lines to roll.", gear: "Best Soul Binding lines per gear piece from top players.", pets: "All five Genus Insight boards with the lines to lock.", pantheon: "Colossus, statues and artworks for your faction." };
   function landing() {
     var ready = CLASSES.filter(function (c) { return c.ready; });
     var cards = ready.map(function (c) {
@@ -656,14 +656,14 @@
     var el = document.getElementById("fac"); if (!el) return;
     el.innerHTML = [["elyos", "Elyos"], ["asmo", "Asmodian"]].map(function (f) { return '<button data-fac="' + f[0] + '" aria-pressed="' + (state.faction === f[0]) + '" title="' + f[1] + '"><span class="dot ' + f[0] + '"></span>' + f[1] + "</button>"; }).join("");
   }
-  function acalc() { return window.AION_ACALC ? window.AION_ACALC.render({ cls: state.cls, className: C().name }) : ""; }
+  function acalc() { return window.AION_ACALC ? window.AION_ACALC.render({ cls: state.cls, className: C().name, mode: state.mode }) : ""; }
   var R = { acalc: acalc, gear: gear, skills: skills, arcana: arcana, daevanion: daevanion, pets: pets, pantheon: pantheon, overview: overview, macros: macros };
   function renderMain() {
     var el = document.getElementById("main");
     if (state.home) { el.innerHTML = landing(); return; }
     el.innerHTML = '<section class="panel">' + R[state.tab](state.mode) + "</section>";
     bindDaev();
-    if (state.tab === "acalc" && window.AION_ACALC) window.AION_ACALC.bind(el, { cls: state.cls, rerender: renderMain });
+    if (state.tab === "acalc" && window.AION_ACALC) window.AION_ACALC.bind(el, { cls: state.cls, mode: state.mode, rerender: renderMain });
   }
   function bindDaev() {
     var svg = document.querySelector("svg.board"); if (!svg) return;
