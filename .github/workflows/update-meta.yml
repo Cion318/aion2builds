@@ -1,12 +1,13 @@
 name: Update meta data
 
 # Daily at 08:00 German time, plus a manual "Run workflow" button.
-# GitHub cron runs in UTC, so both 06:00 UTC (summer, CEST) and 07:00 UTC (winter, CET)
-# are scheduled; the first step lets only the one that is 08:00 in Berlin continue.
+# GitHub runs schedules in UTC, on a best-effort basis: a run can start late or be dropped,
+# especially at the top of the hour. So the job is scheduled every hour from 06:07 to 13:07 UTC
+# and the gate step lets the first run continue that is at or after 08:00 in Berlin and finds
+# no update from today yet. Summer and winter time are handled by that check.
 on:
   schedule:
-    - cron: "0 6 * * *"
-    - cron: "0 7 * * *"
+    - cron: "7 6-13 * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,22 +22,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Pick the schedule that is 08:00 in Berlin
+      - uses: actions/checkout@v4
+
+      - name: Run only once a day, from 08:00 Berlin time
         id: gate
         env:
           EVENT: ${{ github.event_name }}
-          CRON: ${{ github.event.schedule }}
         run: |
-          offset=$(TZ=Europe/Berlin date +%z)   # +0100 in winter, +0200 in summer
+          hour=$(TZ=Europe/Berlin date +%H)
+          today=$(TZ=Europe/Berlin date +%Y-%m-%d)
+          last=$(grep -o '"updated":"[^"]*"' js/data/gear-meta.js | head -1 | cut -d'"' -f4)
+          last_day=$( [ -n "$last" ] && TZ=Europe/Berlin date -d "$last" +%Y-%m-%d || echo none )
           if [ "$EVENT" != "schedule" ]; then run=true
-          elif [ "$offset" = "+0200" ] && [ "$CRON" = "0 6 * * *" ]; then run=true
-          elif [ "$offset" = "+0100" ] && [ "$CRON" = "0 7 * * *" ]; then run=true
-          else run=false; fi
-          echo "Berlin offset $offset, trigger '$EVENT' '$CRON' -> run=$run"
+          elif [ "$hour" -lt 8 ]; then run=false
+          elif [ "$last_day" = "$today" ]; then run=false
+          else run=true; fi
+          echo "Berlin $today $hour:xx, last update $last_day, trigger $EVENT -> run=$run"
           echo "run=$run" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v4
-        if: steps.gate.outputs.run == 'true'
 
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.run == 'true'

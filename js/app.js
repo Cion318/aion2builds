@@ -696,6 +696,24 @@
   if (R[h[2]]) state.tab = h[2];
   renderAll();
   staleBadge();
+  updateStamp();
+
+  /* Bottom-left: when the daily update last ran and from when the top-player list is (German format, Berlin time). */
+  function updateStamp() {
+    var G = window.AION_GEARMETA; if (!G || !G.updated) return;
+    function fmt(d, time) {
+      var o = { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" };
+      if (time) { o.hour = "2-digit"; o.minute = "2-digit"; o.hour12 = false; }
+      var p = {}; new Intl.DateTimeFormat("de-DE", o).formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+      return p.day + "." + p.month + "." + p.year + (time ? " " + p.hour + ":" + p.minute : "");
+    }
+    var up = new Date(G.updated), ro = G.rosterUpdated ? new Date(G.rosterUpdated + "T12:00:00Z") : null;
+    if (isNaN(up)) return;
+    var el = document.createElement("aside");
+    el.className = "update-stamp";
+    el.textContent = "Last update on " + fmt(up, true) + (ro && !isNaN(ro) ? " with Top classes from " + fmt(ro, false) : "");
+    document.body.appendChild(el);
+  }
 
   /* Bottom-right warning: top-player list (scripts/roster.json) older than 7 days, or the daily update stopped. */
   function staleBadge() {
