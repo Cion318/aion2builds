@@ -55,9 +55,12 @@ jobs:
           if git diff --quiet -- js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js; then
             echo "No changes."; exit 0
           fi
+          # new version tag on the data scripts in index.html, so browsers load the fresh files
+          v=$(TZ=Europe/Berlin date +%Y%m%d-%H%M)
+          sed -i -E "s#(js/data/(gear-meta|arcana-meta|arcana-pools)\.js)(\?v=[0-9-]+)?\"#\1?v=$v\"#" index.html
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js
+          git add index.html js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js
           git commit -m "Daily meta update $(TZ=Europe/Berlin date +%Y-%m-%d)"
           # main may have moved during the ~40 min run (e.g. a merged PR): rebase the data commit onto it.
           for i in 1 2 3; do
