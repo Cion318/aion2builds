@@ -637,7 +637,7 @@
     return barSection(m);
   }
   /* ---------- LANDING PAGE ---------- */
-  var TABDESC = { overview: "The whole build on one page, in the order you set it up.", skills: "Skill levels, specialties, passives and the five stigmas by shard budget.", macros: "Quick bar layout, in-game macros and the rotation.", daevanion: "Board paths stage by stage, drawn like the in-game boards.", arcana: "The six cards top players run, with their best skill lines.", acalc: "Pick up to eight active and eight passive skills, add your rings, get the Arcana lines to roll.", gear: "Best Soul Binding lines per gear piece from top players.", pets: "All five Genus Insight boards with the lines to lock.", pantheon: "Colossus, statues and artworks for your faction." };
+  var TABDESC = { overview: "The whole build on one page, in the order you set it up.", skills: "Skill levels, specialties, passives and the five stigmas by shard budget.", macros: "Quick bar layout, in-game macros and the rotation.", daevanion: "Board paths stage by stage, drawn like the in-game boards.", arcana: "The six cards top players run, with their best skill lines.", acalc: "Pick up to eight active skills and targets, add your rings, get the Arcana lines to roll.", gear: "Best Soul Binding lines per gear piece from top players.", pets: "All five Genus Insight boards with the lines to lock.", pantheon: "Colossus, statues and artworks for your faction." };
   function landing() {
     var ready = CLASSES.filter(function (c) { return c.ready; });
     var cards = ready.map(function (c) {
