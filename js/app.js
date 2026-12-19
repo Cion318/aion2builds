@@ -711,7 +711,7 @@
     if (isNaN(up)) return;
     var el = document.createElement("aside");
     el.className = "update-stamp";
-    el.textContent = "Last update on " + fmt(up, true) + (ro && !isNaN(ro) ? " with Top classes from " + fmt(ro, false) : "");
+    el.textContent = "Last update on " + fmt(up, true) + (ro && !isNaN(ro) ? " with top classes from " + fmt(ro, false) : "");
     document.body.appendChild(el);
   }
 
