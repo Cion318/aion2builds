@@ -1,4 +1,4 @@
-/* Arcana calculator (Season 2): up to 8 active and 8 passive skills with a target level, two rings with up to 4 skill lines each.
+/* Arcana calculator (Season 2): up to 8 active skills with a target level, two rings with up to 4 skill lines each.
    Finds the Arcana skill lines for all six cards (and the free ring lines) that reach the targets.
 
    Rules (checked against real +5 cards from NCSoft's character info, Dec 2026):
@@ -31,7 +31,7 @@
   function clampLv(v) { v = Math.round(+v); return isNaN(v) ? LV_MIN : Math.max(LV_MIN, Math.min(LV_MAX, v)); }
 
   /* ---------- state ----------
-     { act: [{n, cur, tgt}], pas: [{n, cur, tgt}], enh: [6], rings: [[4], [4]] }. Up to 8 actives and 8 passives.
+     { act: [{n, cur, tgt}], pas: [], enh: [6], rings: [[4], [4]] }. Up to 8 actives (passives are not planned).
      Default: the Skills tab's priority for this class (see tabPicks). */
   function norm(s) { return String(s).toLowerCase().replace(/\s*\(.*$/, "").replace(/[^a-z0-9]/g, ""); }
   function poolName(cls, name) {
@@ -55,23 +55,6 @@
     return nums.length ? Math.max.apply(null, nums) : null;
   }
   function skipped(v) { return !v || /^[–-]+$/.test(v) || /skip|no points|not needed/i.test(v); }
-  function pasRank(v) {                                      // lower = higher priority
-    if (/max first/i.test(v)) return 0;
-    var m = v.match(/^(\d+)(st|nd|rd|th)\b/i); if (m) return +m[1];
-    if (/^max/i.test(v)) return 1.5;
-    if (/high/i.test(v)) return 2;
-    if (/next|mid/i.test(v)) return 5;
-    if (/low/i.test(v)) return 6;
-    if (/points/i.test(v)) return 7;
-    var L = lvOf(v); if (L != null) return 21 - L;
-    return 8;
-  }
-  function pasTarget(v) {
-    if (/max|^1st/i.test(v)) return 20;
-    if (/points|low/i.test(v)) return 10;
-    var L = /\d+(st|nd|rd|th)/i.test(v) ? null : lvOf(v);
-    return L != null ? Math.max(10, Math.min(LV_MAX, L)) : 15;
-  }
   function pick8(rows, ok, key) {
     var idx = rows.map(function (r, i) { return i; });
     var good = idx.filter(function (i) { return ok(rows[i]); }).sort(function (a, b) { return key(rows[a]) - key(rows[b]) || a - b; });
@@ -80,25 +63,23 @@
   }
   function tabPicks(cls, mode) {
     var D = window.AION_CLASSES && window.AION_CLASSES[cls], S = D && D.skills, col = mode === "pve" ? 1 : 2, P = pool(cls);
-    var act = [], pas = [];
+    var act = [];
     if (S) {
       act = pick8(tabRows(cls, S.active, col).filter(function (r) { return info(cls, r.n).ap === "A"; }), function (r) { return !skipped(r.v) && lvOf(r.v) >= 8; }, function (r) { return -lvOf(r.v); })
         .map(function (r) { var L = lvOf(r.v); return { n: r.n, cur: CUR_A, tgt: L && !skipped(r.v) ? Math.max(LV_MIN, Math.min(LV_MAX, L)) : CUR_A }; });
-      pas = pick8(tabRows(cls, S.passive, col).filter(function (r) { return info(cls, r.n).ap === "P"; }), function (r) { return !skipped(r.v); }, function (r) { return pasRank(r.v); })
-        .map(function (r) { return { n: r.n, cur: CUR_P, tgt: skipped(r.v) ? CUR_P : pasTarget(r.v) }; });
     }
-    [["A", act, CUR_A, 20], ["P", pas, CUR_P, 15]].forEach(function (g) {    // fill up from the pool if the tab names fewer than 8
-      if (!P) return; var have = {}; g[1].forEach(function (s) { have[s.n] = 1; });
-      P.skills.forEach(function (s) { if (g[1].length < MAXS && s[1] === g[0] && !have[s[0]]) g[1].push({ n: s[0], cur: g[2], tgt: g[2] }); });
-    });
-    return { act: act, pas: pas };
+    if (P) {                                                // fill up from the pool if the tab names fewer than 8
+      var have = {}; act.forEach(function (s) { have[s.n] = 1; });
+      P.skills.forEach(function (s) { if (act.length < MAXS && s[1] === "A" && !have[s[0]]) act.push({ n: s[0], cur: CUR_A, tgt: CUR_A }); });
+    }
+    return { act: act, pas: [] };
   }
   function metaPicks(cls) {
     var A = window.AION_ARCMETA, K = A && A.classes[cls], score = {};
     if (K && K.best) Object.keys(K.best).forEach(function (part) { K.best[part].forEach(function (b, r) { score[b[0]] = (score[b[0]] || 0) + b[1] * (4 - r); }); });
     var names = Object.keys(score).filter(function (n) { return info(cls, n); }).sort(function (a, b) { return score[b] - score[a]; });
     var by = function (ap, cur, tgt) { return names.filter(function (n) { return info(cls, n).ap === ap; }).slice(0, MAXS).map(function (n) { return { n: n, cur: cur, tgt: tgt }; }); };
-    return { act: by("A", CUR_A, 20), pas: by("P", CUR_P, 15) };
+    return { act: by("A", CUR_A, 20), pas: [] };
   }
   function emptyRings() { return [["*", "*", "*", "*"], ["*", "*", "*", "*"]]; }
   function fresh(cls, mode) { var t = tabPicks(cls, mode); return { act: t.act, pas: t.pas, enh: [5, 5, 5, 5, 5, 5], rings: emptyRings(), mode: mode }; }
@@ -110,12 +91,12 @@
   function load(cls, mode) {
     var st = null;
     try { st = JSON.parse(localStorage.getItem(KEY + cls) || "null"); } catch (e) { }
-    if (!st || !Array.isArray(st.act) || !Array.isArray(st.pas) || !Array.isArray(st.rings) || !Array.isArray(st.enh)) {
+    if (!st || !Array.isArray(st.act) || !Array.isArray(st.rings) || !Array.isArray(st.enh)) {
       var old = null; try { old = JSON.parse(localStorage.getItem(OLDKEY + cls) || "null"); } catch (e) { }
       st = fresh(cls, mode || "pve");
       if (old && Array.isArray(old.rings) && Array.isArray(old.enh)) { st.rings = old.rings; st.enh = old.enh; }   // keep what the 6-skill version knew about rings and cards
     }
-    st.act = clean(cls, st.act, "A"); st.pas = clean(cls, st.pas, "P");
+    st.act = clean(cls, st.act, "A"); st.pas = [];               // passives are not planned here
     st.rings = [0, 1].map(function (ri) { var r = Array.isArray(st.rings[ri]) ? st.rings[ri] : []; return [0, 1, 2, 3].map(function (k) { var x = r[k]; return x === "*" || x === "" ? x : x && info(cls, x) && info(cls, x).ring ? x : x == null ? "*" : ""; }); });
     return st;
   }
@@ -287,7 +268,7 @@
 
   function render(o) {
     var cls = o.cls, P = pool(cls), name = o.className || "", mode = o.mode || "pve";
-    var head = '<div class="sec-head"><h2>Arcana calculator</h2><p>Pick up to eight active and eight passive skills with the level you want, say what your two rings already have, and the calculator lays out the skill lines for all six Arcana cards.</p></div>';
+    var head = '<div class="sec-head"><h2>Arcana calculator</h2><p>Pick up to eight active skills with the level you want, say what your two rings already have, and the calculator lays out the skill lines for all six Arcana cards.</p></div>';
     if (!P) return head + '<div class="note">No Arcana skill pool for this class yet.</div>';
     var st = load(cls, mode);
     var rings = st.rings.map(function (r, ri) {
@@ -304,13 +285,11 @@
     return head + '<div class="acx" id="acx">' +
       '<div class="acx-in">' +
       '<div class="acx-tools"><button type="button" class="acx-ghost" data-acx-tab="1" title="Skills tab order and target levels (' + modeName(mode) + ')">' + ico("reset") + "Skills tab priority · " + esc(name) + " " + modeName(mode) + '</button><button type="button" class="acx-ghost" data-acx-meta="1">' + ico("spark") + "Top-player skills" + '</button><button type="button" class="acx-ghost" data-acx-clear="1">' + ico("x") + "Clear all</button></div>" +
-      '<section class="acx-step"><header><span class="acx-n">1</span><div><h3>Active skills</h3><p class="sub">“Now” = your level without Arcana and rings (skill points, Daevanion, other gear). The order is the priority: if not every target fits, rank 1 is filled first. Actives roll on Parchment or Compass, Chalice, Scales and rings.</p></div></header>' +
+      '<section class="acx-step"><header><span class="acx-n">1</span><div><h3>Skills and target levels</h3><p class="sub">“Now” = your level without Arcana and rings (skill points, Daevanion, other gear). The order is the priority: if not every target fits, rank 1 is filled first. Each class starts with the order and target levels of its Skills tab.</p></div></header>' +
       '<div class="acx-rows">' + rowsHtml(cls, st, "a") + "</div>" + addHtml(st, "a") + "</section>" +
-      '<section class="acx-step"><header><span class="acx-n">2</span><div><h3>Passive skills</h3><p class="sub">Passives roll on Bell or Mirror, Chalice and Scales, never on rings; only Arcana counts for them here (put other sources into “Now”). Chalice and Scales are shared, in the order active 1, passive 1, active 2, passive 2 …</p></div></header>' +
-      '<div class="acx-rows">' + rowsHtml(cls, st, "p") + "</div>" + addHtml(st, "p") + "</section>" +
-      '<section class="acx-step"><header><span class="acx-n">3</span><div><h3>Rings</h3><p class="sub">Each ring line gives +1 to an active skill. Set the lines your rings already have, leave <b>Auto</b> where you still can choose, so the calculator picks the best skill, or <b>Other / empty</b> for lines that do nothing for these skills.</p></div></header>' +
+      '<section class="acx-step"><header><span class="acx-n">2</span><div><h3>Rings</h3><p class="sub">Each ring line gives +1 to an active skill. Set the lines your rings already have, leave <b>Auto</b> where you still can choose, so the calculator picks the best skill, or <b>Other / empty</b> for lines that do nothing for these skills.</p></div></header>' +
       '<div class="acx-rings">' + rings + "</div></section>" +
-      '<section class="acx-step"><header><span class="acx-n">4</span><div><h3>Arcana cards</h3><p class="sub">Points per card = 4 + enhancement on Unique cards (+5 = 9). Legend cards have one point less (+4 Legend = 7): pick the entry with the same points. Max +4 per line, 4 different skills per card.</p></div></header>' +
+      '<section class="acx-step"><header><span class="acx-n">3</span><div><h3>Arcana cards</h3><p class="sub">Points per card = 4 + enhancement on Unique cards (+5 = 9). Legend cards have one point less (+4 Legend = 7): pick the entry with the same points. Max +4 per line, 4 different skills per card.</p></div></header>' +
       '<details class="acx-enhs"' + (allMax ? "" : " open") + "><summary>" + (allMax ? "All six cards at +5 (9 points each)" : "Card enhancement") + ico("chev") + '</summary><div class="acx-enhg">' + enh + "</div></details></section>" +
       "</div>" +
       '<div class="acx-out" id="acx-out" aria-live="polite"></div>' +
@@ -318,7 +297,7 @@
   }
 
   function out(cls, st) {
-    if (!st.act.length && !st.pas.length) return '<div class="acx-empty">' + ico("spark") + "<b>Add a skill to start</b><span>Pick up to eight active and eight passive skills on the left and set a target level.</span></div>";
+    if (!st.act.length && !st.pas.length) return '<div class="acx-empty">' + ico("spark") + "<b>Add a skill to start</b><span>Pick up to eight active skills on the left and set a target level.</span></div>";
     var R = solve(cls, st), A = window.AION_ARCMETA, K = A && A.classes[cls];
     var short = R.rows.reduce(function (a, r) { return a + r.short; }, 0), hit = R.rows.filter(function (r) { return !r.short; }).length;
     var banner = short ? '<div class="acx-ban bad">' + ico("warn") + "<div><b>" + short + " level" + (short === 1 ? "" : "s") + " short</b><span>" + hit + " of " + R.rows.length + " targets reached. Lower a target, enhance a card or free a ring line.</span></div></div>"
@@ -333,10 +312,7 @@
         '<div class="acx-bar" title="Now ' + r.cur + ", rings +" + rg + ", Arcana +" + r.arc + '"><i class="c" style="width:' + pc(r.cur) + '"></i><i class="r" style="width:' + pc(rg) + '"></i><i class="a" style="width:' + pc(r.arc) + '"></i><b class="t" style="left:' + pc(r.tgt) + '"></b></div>' +
         '<div class="acx-leg"><span class="c">' + r.cur + " now</span>" + parts.join("") + (r.noCard ? '<span class="x">only Chalice / Scales</span>' : "") + "</div></div></div>";
     };
-    var bars = [["A", "Active"], ["P", "Passive"]].map(function (g) {
-      var rs = R.rows.filter(function (r) { return r.ap === g[0]; });
-      return rs.length ? '<div class="acx-pg">' + g[1] + " skills</div>" + rs.map(bar).join("") : "";
-    }).join("");
+    var bars = R.rows.map(bar).join("");
     var cards = PARTS.map(function (part) {
       var c = R.plan[part], L = cardLines(c), art = K && K.cards[PARTS.indexOf(part)];
       var best = (K && K.best && K.best[part] || []).map(function (b) { return b[0]; }).filter(function (nm) { return !R.S.some(function (s) { return s.n === nm; }); });
@@ -370,10 +346,7 @@
       t.push(part + " +" + (c.T - 4) + ": " + L.lines.map(function (l) { return R.S[l.i].n + " +" + (l.v + l.over); }).concat(L.free.map(function (v) { return "free +" + v; })).join(", "));
     });
     st.rings.forEach(function (r, ri) { var a = R.ringPlan[ri].slice(); t.push("Ring " + (ri + 1) + ": " + r.map(function (x) { return x === "*" ? (a.shift() || "free") + " +1" : x ? x + " +1" : "other"; }).join(", ")); });
-    [["A", "Active"], ["P", "Passive"]].forEach(function (g) {
-      var rs = R.rows.filter(function (r) { return r.ap === g[0]; }); if (!rs.length) return;
-      t.push(""); t.push(g[1] + ":"); rs.forEach(function (r) { t.push(r.n + ": " + r.fin + " / " + r.tgt + (r.short ? " (" + r.short + " short)" : " ok")); });
-    });
+    t.push(""); R.rows.forEach(function (r) { t.push(r.n + ": " + r.fin + " / " + r.tgt + (r.short ? " (" + r.short + " short)" : " ok")); });
     return t.join("\n");
   }
 

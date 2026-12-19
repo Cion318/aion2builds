@@ -27,15 +27,14 @@ last manual read. Refresh `scripts/roster.json` now and then, when the top of th
 
 ## Arcana calculator
 
-Tab **Arcana Calc** (`js/arcana-calc.js`): pick up to eight active and eight passive skills with a current and a target
+Tab **Arcana Calc** (`js/arcana-calc.js`): pick up to eight active skills with a current and a target
 level, enter the skill lines your two rings already have (or leave them on *Auto*), and it lays out the skill lines for all
 six Arcana cards. Each class starts with the skills, order and target levels of its Skills tab (current mode); the button
-*Skills tab priority* restores them. The search is exact and lexicographic: the order of each list is its priority, and
-Chalice and Scales (the only cards both kinds share) go to active 1, passive 1, active 2, passive 2 … in that order.
+*Skills tab priority* restores them. The search is exact and lexicographic: the order of the list is its priority.
 
 Rules it uses (checked on real cards): 4 different lines per card, +1 to +4 each, lines add up to 4 + enhancement
 on Unique cards (Legend one less); Parchment and Compass roll actives, Bell and Mirror passives, each skill on one
-of them; Chalice and Scales roll every skill; a ring line is +1 and rings roll actives only (passives get nothing from
-rings, and no other gear is counted for them: put that into *Now*).
+of them; Chalice and Scales roll every skill; a ring line is +1 and rings roll actives only. The calculator plans
+active skills only.
 The skill pools per class are in `js/data/arcana-pools.js`; the daily update adds every skill it sees on a card or ring.
 Inputs are saved in the browser per class.
