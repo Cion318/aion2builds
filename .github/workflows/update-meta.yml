@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # newest main, not the commit the run was queued for (the gate reads today's data date)
 
       - name: Run only once a day, from 08:00 Berlin time
         id: gate
@@ -51,20 +53,30 @@ jobs:
 
       - name: Commit if the data changed
         if: steps.gate.outputs.run == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
-          if git diff --quiet -- js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js; then
-            echo "No changes."; exit 0
-          fi
-          # new version tag on the data scripts in index.html, so browsers load the fresh files
-          v=$(TZ=Europe/Berlin date +%Y%m%d-%H%M)
-          sed -i -E "s#(js/data/(gear-meta|arcana-meta|arcana-pools)\.js)(\?v=[0-9-]+)?\"#\1?v=$v\"#" index.html
+          DATA="js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js"
+          if git diff --quiet -- $DATA; then echo "No changes."; exit 0; fi
+          mkdir -p /tmp/new && cp $DATA /tmp/new/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js
-          git commit -m "Daily meta update $(TZ=Europe/Berlin date +%Y-%m-%d)"
-          # main may have moved during the ~40 min run (e.g. a merged PR): rebase the data commit onto it.
+          # main may have moved during the ~40 min run (a merged PR, or another run's data commit):
+          # start from the newest main, put the fresh data files on top, then push.
           for i in 1 2 3; do
-            git pull --rebase origin main && git push && exit 0
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            last=$(grep -o '"updated":"[^"]*"' js/data/gear-meta.js | head -1 | cut -d'"' -f4)
+            if [ "$EVENT" = "schedule" ] && [ -n "$last" ] && [ "$(TZ=Europe/Berlin date -d "$last" +%F)" = "$(TZ=Europe/Berlin date +%F)" ]; then
+              echo "Another run already updated today ($last); skipping."; exit 0
+            fi
+            cp /tmp/new/* js/data/
+            # new version tag on the data scripts in index.html, so browsers load the fresh files
+            v=$(TZ=Europe/Berlin date +%Y%m%d-%H%M)
+            sed -i -E "s#(js/data/(gear-meta|arcana-meta|arcana-pools)\.js)(\?v=[0-9-]+)?\"#\1?v=$v\"#" index.html
+            git add index.html $DATA
+            git commit -q -m "Daily meta update $(TZ=Europe/Berlin date +%Y-%m-%d)"
+            git push origin HEAD:main && exit 0
             sleep 10
           done
           exit 1
