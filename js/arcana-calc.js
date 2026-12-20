@@ -132,7 +132,8 @@
     var GORD = ["Parchment", "Compass", "Bell", "Mirror"];
 
     // can every skill i get exactly dem[i]? returns the assignment or null
-    function feasible(dem) {
+    function feasible(dem, budget) {                       // budget: most Auto ring lines it may use
+      if (budget == null) budget = 99;
       var J = [];
       for (var i = 0; i < n; i++) if (dem[i] > 0) J.push(i);
       J.sort(function (a, b) { var ga = GORD.indexOf(S[a].home), gb = GORD.indexOf(S[b].home); ga = ga < 0 ? 9 : ga; gb = gb < 0 ? 9 : gb; return ga - gb || dem[b] - dem[a]; });
@@ -142,9 +143,9 @@
       function room(c) { return cnt[c] >= 4 ? 0 : Math.min(T[c] - sum[c], 4 * (4 - cnt[c])); }
       function bound(j) {                                   // quick "can the rest still fit?" check
         var uni = room(CH) + room(SC), uniLines = 8 - cnt[CH] - cnt[SC], rg = 0, sumD = [0, 0, 0, 0, 0, 0], exc = [0, 0, 0, 0, 0, 0], outA = 0, outP = 0, lines = 0;
-        if (ringLeft[j]) rg = rings[0].auto - rc[0] + rings[1].auto - rc[1];
+        if (ringLeft[j]) rg = Math.min(rings[0].auto - rc[0] + rings[1].auto - rc[1], budget - rc[0] - rc[1]);
         for (var q = j; q < J.length; q++) {
-          var i = J[q], d = dem[i], h = homeOf[i], rcap = (ringOk[i][0] && rc[0] < rings[0].auto ? 1 : 0) + (ringOk[i][1] && rc[1] < rings[1].auto ? 1 : 0), over = d - (h >= 0 ? 4 : 0) - rcap;
+          var i = J[q], d = dem[i], h = homeOf[i], rcap = Math.min(rg, (ringOk[i][0] && rc[0] < rings[0].auto ? 1 : 0) + (ringOk[i][1] && rc[1] < rings[1].auto ? 1 : 0)), over = d - (h >= 0 ? 4 : 0) - rcap;
           if (over > 8) return false;
           if (over > 0) lines += over > 4 ? 2 : 1;
           if (h >= 0) { sumD[h] += d; exc[h] += Math.max(0, d - 4); }
@@ -167,13 +168,13 @@
         var key = j + ":" + u1 + "," + u2 + (ringLeft[j] ? "," + rc[0] + "," + rc[1] : "") + (h >= 0 ? "," + cnt[h] + "," + sum[h] : "");
         if (fail.has(key)) return false;
         if (!bound(j)) { fail.add(key); return false; }
-        var rs = [];                                        // rings before Chalice / Scales: passives need those
-        if (ringOk[i][0] && ringOk[i][1]) rs.push([1, 1]); if (ringOk[i][0]) rs.push([1, 0]); if (ringOk[i][1]) rs.push([0, 1]); rs.push([0, 0]);
+        var rs = [[0, 0]];                                  // cards first, Auto ring lines only when they are needed
+        if (ringOk[i][0]) rs.push([1, 0]); if (ringOk[i][1]) rs.push([0, 1]); if (ringOk[i][0] && ringOk[i][1]) rs.push([1, 1]);
         for (var hv = Math.min(4, d, h >= 0 ? 4 : 0); hv >= 0; hv--) {
           if (!put(h, hv)) continue;
           for (var ri = 0; ri < rs.length; ri++) {
             var r0 = rs[ri][0], r1 = rs[ri][1], left = d - hv - r0 - r1;
-            if (left < 0 || left > 8 || rc[0] + r0 > rings[0].auto || rc[1] + r1 > rings[1].auto) continue;
+            if (left < 0 || left > 8 || rc[0] + r0 > rings[0].auto || rc[1] + r1 > rings[1].auto || rc[0] + rc[1] + r0 + r1 > budget) continue;
             rc[0] += r0; rc[1] += r1;
             for (var cv = Math.min(4, left); cv >= Math.max(0, left - 4); cv--) {
               var sv = left - cv;
@@ -206,7 +207,9 @@
       }
       dem[i] = lo;
     }
-    var pick = feasible(dem) || [];
+    // same levels, as few Auto ring lines as possible: the Arcana cards fill first
+    var rlo = 0, rhi = rings[0].auto + rings[1].auto, pick = feasible(dem, rhi) || [];
+    while (rlo < rhi) { var rm = (rlo + rhi) >> 1, pr = feasible(dem, rm); if (pr) { rhi = rm; pick = pr; } else rlo = rm + 1; }
     var plan = {}, ringPlan = [[], []], got = S.map(function () { return 0; }), ringAuto = S.map(function () { return 0; });
     PARTS.forEach(function (part, c) { plan[part] = { T: T[c], lines: [] }; });
     for (i = 0; i < n; i++) {
@@ -287,7 +290,7 @@
       '<div class="acx-tools"><button type="button" class="acx-ghost" data-acx-tab="1" title="Skills tab order and target levels (' + modeName(mode) + ')">' + ico("reset") + "Skills tab priority · " + esc(name) + " " + modeName(mode) + '</button><button type="button" class="acx-ghost" data-acx-meta="1">' + ico("spark") + "Top-player skills" + '</button><button type="button" class="acx-ghost" data-acx-clear="1">' + ico("x") + "Clear all</button></div>" +
       '<section class="acx-step"><header><span class="acx-n">1</span><div><h3>Skills and target levels</h3><p class="sub">“Now” = your level without Arcana and rings (skill points, Daevanion, other gear). The order is the priority: if not every target fits, rank 1 is filled first. Each class starts with the order and target levels of its Skills tab.</p></div></header>' +
       '<div class="acx-rows">' + rowsHtml(cls, st, "a") + "</div>" + addHtml(st, "a") + "</section>" +
-      '<section class="acx-step"><header><span class="acx-n">2</span><div><h3>Rings</h3><p class="sub">Each ring line gives +1 to an active skill. Set the lines your rings already have, leave <b>Auto</b> where you still can choose, so the calculator picks the best skill, or <b>Other / empty</b> for lines that do nothing for these skills.</p></div></header>' +
+      '<section class="acx-step"><header><span class="acx-n">2</span><div><h3>Rings</h3><p class="sub">Each ring line gives +1 to an active skill. Set the lines your rings already have, leave <b>Auto</b> where you still can choose (the calculator fills from the Arcana cards first and uses an Auto line only where the cards cannot reach a target), or <b>Other / empty</b> for lines that do nothing for these skills.</p></div></header>' +
       '<div class="acx-rings">' + rings + "</div></section>" +
       '<section class="acx-step"><header><span class="acx-n">3</span><div><h3>Arcana cards</h3><p class="sub">Points per card = 4 + enhancement on Unique cards (+5 = 9). Legend cards have one point less (+4 Legend = 7): pick the entry with the same points. Max +4 per line, 4 different skills per card.</p></div></header>' +
       '<details class="acx-enhs"' + (allMax ? "" : " open") + "><summary>" + (allMax ? "All six cards at +5 (9 points each)" : "Card enhancement") + ico("chev") + '</summary><div class="acx-enhg">' + enh + "</div></details></section>" +

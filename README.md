@@ -30,7 +30,8 @@ last manual read. Refresh `scripts/roster.json` now and then, when the top of th
 Tab **Arcana Calculator** (`js/arcana-calc.js`): pick up to eight active skills with a current and a target
 level, enter the skill lines your two rings already have (or leave them on *Auto*), and it lays out the skill lines for all
 six Arcana cards. Each class starts with the skills, order and target levels of its Skills tab (current mode); the button
-*Skills tab priority* restores them. The search is exact and lexicographic: the order of the list is its priority.
+*Skills tab priority* restores them. The search is exact and lexicographic: the order of the list is its priority. Among the plans that reach the same
+levels it picks the one with the fewest *Auto* ring lines: the Arcana cards fill first, rings only cover what they cannot.
 
 Rules it uses (checked on real cards): 4 different lines per card, +1 to +4 each, lines add up to 4 + enhancement
 on Unique cards (Legend one less); Parchment and Compass roll actives, Bell and Mirror passives, each skill on one
