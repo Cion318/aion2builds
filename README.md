@@ -27,7 +27,7 @@ last manual read. Refresh `scripts/roster.json` now and then, when the top of th
 
 ## Arcana calculator
 
-Tab **Arcana Calc** (`js/arcana-calc.js`): pick up to eight active skills with a current and a target
+Tab **Arcana Calculator** (`js/arcana-calc.js`): pick up to eight active skills with a current and a target
 level, enter the skill lines your two rings already have (or leave them on *Auto*), and it lays out the skill lines for all
 six Arcana cards. Each class starts with the skills, order and target levels of its Skills tab (current mode); the button
 *Skills tab priority* restores them. The search is exact and lexicographic: the order of the list is its priority.
