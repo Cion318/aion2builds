@@ -2,7 +2,7 @@
   "use strict";
   var CLASSES = window.AION_CLASS_LIST, DATA = window.AION_CLASSES, BOARDS = window.AION_BOARDS;
   var MODES = [["pve", "PvE"], ["pvp", "PvP"], ["bf", "Battlefield"]];
-  var TABS = [["overview", "Meta Build", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["skills", "Skills", "M13 2 4 14h7l-1 8 9-12h-7z"], ["macros", "Macros", "M3 6h18v12H3zM7 10h2M11 10h2M15 10h2M7 14h10"], ["daevanion", "Daevanion", "M12 3v18M3 12h18M6 6l12 12M18 6 6 18"], ["arcana", "Arcana", "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"], ["acalc", "Arcana Calc", "M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"], ["gear", "Stats & Gear", "M4 20V10M10 20V4M16 20v-7M22 20H2"], ["pets", "Pets", "M5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM15 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 17c0-3 2-5 5-5s5 2 5 5-2 4-5 4-5-1-5-4z"], ["pantheon", "Pantheon", "M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-7 10 7z"]];
+  var TABS = [["overview", "Meta Build", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["skills", "Skills", "M13 2 4 14h7l-1 8 9-12h-7z"], ["macros", "Macros", "M3 6h18v12H3zM7 10h2M11 10h2M15 10h2M7 14h10"], ["daevanion", "Daevanion", "M12 3v18M3 12h18M6 6l12 12M18 6 6 18"], ["arcana", "Arcana", "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"], ["acalc", "Arcana Calculator", "M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"], ["gear", "Stats & Gear", "M4 20V10M10 20V4M16 20v-7M22 20H2"], ["pets", "Pets", "M5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM15 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 17c0-3 2-5 5-5s5 2 5 5-2 4-5 4-5-1-5-4z"], ["pantheon", "Pantheon", "M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-7 10 7z"]];
   var state = { cls: "templar", mode: "pve", tab: "overview", board: "Nezekan", step: 2, sig: 0, home: true, faction: "asmo" };
   try { var sf = localStorage.getItem("aion2builds-faction"); if (sf === "elyos" || sf === "asmo") state.faction = sf; } catch (e) { }
 
@@ -563,7 +563,7 @@
   function svgI(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   function renderTabs() {
     document.getElementById("modes").innerHTML = '<span class="mlab">Meta</span>' + MODES.map(function (x) { return '<button role="tab" data-mode="' + x[0] + '" aria-selected="' + (state.mode === x[0]) + '">' + x[1] + "</button>"; }).join("");
-    document.getElementById("tabs").innerHTML = TABS.map(function (x) { return '<button role="tab" data-tab="' + x[0] + '" aria-selected="' + (state.tab === x[0]) + '">' + svgI(x[2]) + "<span>" + x[1] + "</span>" + (x[0] === "overview" ? '<span class="new">S2</span>' : x[0] === "acalc" ? '<span class="new">NEW</span>' : "") + "</button>"; }).join("");
+    document.getElementById("tabs").innerHTML = TABS.map(function (x) { return '<button role="tab" data-tab="' + x[0] + '" aria-selected="' + (state.tab === x[0]) + '">' + svgI(x[2]) + "<span>" + x[1] + "</span>" + (x[0] === "overview" ? '<span class="new">S2</span>' : "") + "</button>"; }).join("");
   }
   function clsIcon(c, big) {
     var fb = '<svg viewBox="0 0 24 24" aria-hidden="true">' + c.svg + "</svg>";
@@ -642,7 +642,7 @@
     var ready = CLASSES.filter(function (c) { return c.ready; });
     var cards = ready.map(function (c) {
       var d = DATA[c.id] || {}, M = d.modes && d.modes.pve;
-      return '<button class="l-cls" data-cls="' + c.id + '">' + clsIcon(c, true) + '<span class="l-ct"><b>' + c.name + (c.badge ? ' <span class="tag s2">' + c.badge + "</span>" : "") + "</b><span>" + (d.tagline ? d.tagline.split(/[.:]/)[0] : "") + "</span></span><span class=\"l-go\">→</span></button>";
+      return '<button class="l-cls" data-cls="' + c.id + '">' + clsIcon(c, true) + '<span class="l-ct"><b>' + c.name + (c.badge ? ' <span class="tag s2">' + c.badge + "</span>" : "") + "</b><span>" + (c.short || (d.tagline ? d.tagline.split(/[.:]/)[0] : "")) + "</span></span><span class=\"l-go\">→</span></button>";
     }).join("");
     var feats = TABS.map(function (t) { return '<div class="l-f">' + svgI(t[2]) + "<b>" + t[1] + "</b><span>" + (TABDESC[t[0]] || "") + "</span></div>"; }).join("");
     return '<section class="land"><div class="l-hero"><div class="l-txt"><span class="eyebrow">Season 2 · Patch 16 Dec 2026</span><h1>AION<span>2</span>BUILDS</h1>' +
