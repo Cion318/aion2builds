@@ -1,5 +1,5 @@
 /* Class registry for the header. To add a class: set ready:true and add js/data/<id>.js (+ <id>-boards.js) next to templar.js.
-   Icons: drop your own images at assets/classes/<id>.png. If a file exists it replaces the built-in symbol. */
+   Icons: assets/classes/fandom/<id>.png (from aion2.fandom.com/wiki/Classes). If a file exists it replaces the built-in symbol. */
 window.AION_CLASS_LIST = [
   { id: "gladiator",   name: "Gladiator",   ready: true, svg: '<path d="M5 19 19 5M14 5h5v5M5 5l14 14M5 14v5h5"/>' },
   { id: "templar",     name: "Templar",     ready: true,  svg: '<path d="M12 3 5 6v5c0 4.5 3 7.7 7 10 4-2.300 7-5.500 7-10V6z"/><path d="M12 8v8M8.500 11.500h7"/>' },

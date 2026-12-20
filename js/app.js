@@ -567,7 +567,7 @@
   }
   function clsIcon(c, big) {
     var fb = '<svg viewBox="0 0 24 24" aria-hidden="true">' + c.svg + "</svg>";
-    return '<span class="ic' + (big ? " big" : "") + '"><img alt="" src="assets/classes/' + c.id + '.png" data-alt="assets/classes/' + c.id + '.webp" style="display:none" onload="this.style.display=\'block\';this.nextElementSibling.style.display=\'none\'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;delete this.dataset.alt}else{this.remove()}">' + fb + "</span>";
+    return '<span class="ic' + (big ? " big" : "") + '"><img alt="" src="assets/classes/fandom/' + c.id + '.png" style="display:none" onload="this.style.display=\'block\';this.nextElementSibling.style.display=\'none\'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;delete this.dataset.alt}else{this.remove()}">' + fb + "</span>";
   }
   function renderClasses() {
     document.getElementById("classes").innerHTML = CLASSES.map(function (c) {
