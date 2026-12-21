@@ -212,7 +212,7 @@ window.AION_CLASSES = window.AION_CLASSES || {};
       ["Global", "thegameswiki.com · Cleric skills (every active, stigma and passive with specializations)", "https://thegameswiki.com/aion-2/wiki/cleric-skills"],
       ["Global", "gamerblurb · Cleric build guide: PvE, PvP, leveling (priorities, stigma bars, stat order)", "https://gamerblurb.com/guides/aion-2-cleric-build-guide-pve-pvp-leveling-global"],
       ["Global", "Game8 · Battlefield (Arena of Tactics) explained", "https://game8.co/games/Aion-2/archives/632380"],
-      ["Data", "gamewith.ai · Daevanion Board Planner, Cleric (full node layout, read 3 Nov 2026)", "https://gamewith.ai/aion2/en/daevanion-planner/cleric"],
+      ["Data", "NCSoft character info · Daevanion boards of the EU top players (official node layout and picks, read daily)", "https://aion2.plaync.com/en-us/characters/index"],
       ["Data", "thegameswiki.com · Pantheon", "https://thegameswiki.com/aion-2/wiki/pantheon"],
       ["Data", "aion2vault · Ariel Daevanion board: node counts, costs, cheapest routes", "https://aion2vault.com/builds/ariel-daevanion/"],
       ["Data", "endgametools · Hard modes Krao Cave, Draupnir and the Ariel board", "https://endgametools.com/en/aion-2/news/aion-2-hard-mode-ariel-board"],

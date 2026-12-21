@@ -162,28 +162,37 @@ td .s { display: block; color: var(--muted); font-size: 12.5px; }
 .dvbar button:disabled { border-style: dashed; color: var(--later); cursor: not-allowed; }
 .dvbar .sep { width: 1px; background: var(--line); margin: 0 4px; }
 .dvbar.steps button { font-family: var(--f-mono); font-size: 12.5px; }
-svg.board { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
-svg.board .e { stroke: var(--line); stroke-width: 2; }
-svg.board .e.on.prev { stroke: var(--prev); stroke-width: 3.5; }
-svg.board .e.on.cur { stroke: var(--cur); stroke-width: 4; }
+svg.board { width: 100%; height: auto; display: block; background: radial-gradient(circle at 50% 50%, #1b1f24 0%, #111315 70%); border: 1px solid var(--line); border-radius: 6px; }
+svg.board .e { stroke: #2a2f36; stroke-width: 3; }
+svg.board .e.on.prev { stroke: var(--prev); stroke-width: 4; }
+svg.board .e.on.cur { stroke: var(--cur); stroke-width: 5; }
+svg.board .e.on.top { stroke: #c9a55a; stroke-width: 4; }
 svg.board .n { cursor: default; }
-svg.board .n .b { stroke: var(--bg); stroke-width: 1.5; }
-svg.board .n.dim .b { opacity: .45; }
-svg.board .n.on .b { stroke: var(--fg); stroke-width: 2; }
-svg.board .n.tg .ring { fill: none; stroke-width: 2.5; }
+svg.board .n .bg { stroke: #000; stroke-width: 1; }
+svg.board .n .bg.gC { fill: #4a4f57; } svg.board .n .bg.gR { fill: #2f6b3e; } svg.board .n .bg.gE { fill: #2c4f86; } svg.board .n .bg.gU { fill: #b5642a; }
+svg.board .n image { opacity: .42; filter: saturate(.55); }
+svg.board .n.lit image { opacity: 1; filter: none; }
+svg.board .n .hl { fill: none; stroke: var(--sc); stroke-width: 3; }
 svg.board .stprev { --sc: var(--prev); } svg.board .stcur { --sc: var(--cur); }
-svg.board .n.on.stcur .b { stroke: var(--cur); stroke-width: 3; }
-svg.board .n.on.stprev .b { stroke: var(--prev); stroke-width: 2.5; }
-svg.board .n.on .halo { fill: color-mix(in srgb, var(--sc) 35%, transparent); stroke: var(--sc); stroke-width: 2; }
-svg.board .lbl { font: 700 8.5px var(--f-mono); fill: var(--bg); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-svg.board .skip { stroke: var(--pvp); stroke-width: 2.5; }
-svg.board .cap { font: 500 10px var(--f-mono); fill: var(--muted); }
+svg.board .n .tgd { fill: var(--sc, var(--accent)); stroke: #000; stroke-width: 1; }
+svg.board .lbl { font: 700 9px var(--f-mono); fill: #e9e4d6; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: #000; stroke-width: 2.6px; stroke-linejoin: round; }
+svg.board .n:not(.lit) .lbl { fill: #9aa0a8; }
+svg.board .n.sk .lbl { font-size: 10px; fill: #ffd27a; }
+svg.board .n.sk:not(.lit) .lbl { fill: #c9a65e; }
+svg.board .n:hover .bg { stroke: #fff; stroke-width: 2; }
+svg.board .skip { stroke: var(--pvp); stroke-width: 3; pointer-events: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .legend i.sq { border-radius: 3px; }
-.legend i.ring-cur, .legend i.ring-prev { box-sizing: border-box; border: 3px solid var(--cur); background: transparent; }
+.legend i.ring-cur, .legend i.ring-prev { box-sizing: border-box; border: 3px solid var(--cur); background: transparent; border-radius: 3px; }
 .legend i.ring-prev { border-color: var(--prev); }
+.legend i.gi { border-radius: 3px; width: 14px; height: 14px; background-size: cover; }
+.legend i.gC { background-image: url(https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_common_open.png), linear-gradient(#4a4f57, #4a4f57); }
+.legend i.gR { background-image: url(https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_rare_open.png), linear-gradient(#2f6b3e, #2f6b3e); }
+.legend i.gE { background-image: url(https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_legend_open.png), linear-gradient(#2c4f86, #2c4f86); }
+.legend i.gU { background-image: url(https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_unique_open.png), linear-gradient(#b5642a, #b5642a); }
+.legend i.dot-tg { width: 9px; height: 9px; background: var(--cur); }
 .info { min-height: 22px; font: 500 13px var(--f-mono); color: var(--muted); }
 .shot { max-width: 100%; border-radius: 6px; border: 1px solid var(--line); }
 

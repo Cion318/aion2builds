@@ -226,7 +226,7 @@ window.AION_CLASSES = window.AION_CLASSES || {};
       ["TW", "aLuckyRO · Taiwan client beginner guide (Sep 15), six-slot stigma setup", "https://www.youtube.com/watch?v=s-pYR_fmMDk"],
       ["KR", "Vortex Gaming · Korean servers", "https://vortexgaming.io/en/postdetail/724101"],
       ["KR", "AION2CAL data via aion2-meta.com: skill, stigma, arcana and gear usage of the Korean top players", "https://aion2-meta.com/guides/sorcerer"],
-      ["Data", "gamewith.ai · Daevanion Board Planner, Sorcerer (full node layout, read 3 Nov 2026)", "https://gamewith.ai/aion2/en/daevanion-planner/sorcerer"],
+      ["Data", "NCSoft character info · Daevanion boards of the EU top players (official node layout and picks, read daily)", "https://aion2.plaync.com/en-us/characters/index"],
       ["Data", "thegameswiki.com · Pantheon", "https://thegameswiki.com/aion-2/wiki/pantheon"],
       ["Data", "aion2vault · Ariel Daevanion board: node counts, costs, cheapest routes", "https://aion2vault.com/builds/ariel-daevanion/"],
       ["Data", "endgametools · Hard modes Krao Cave, Draupnir and the Ariel board", "https://endgametools.com/en/aion-2/news/aion-2-hard-mode-ariel-board"],

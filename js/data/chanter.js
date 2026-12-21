@@ -214,7 +214,7 @@ window.AION_CLASSES = window.AION_CLASSES || {};
       ["Global", "roonby · Chanter PvE guide: build, skills, macro and rotation (2026-10-07)", "https://roonby.com/2026/10/07/aion-2-chanter-pve-guide-best-build-skills-macro-and-rotation/amp/"],
       ["Global", "aion2hub.com · Chanter skill list (Global client)", "https://aion2hub.com/classes/chanter"],
       ["Global", "Game8 · Battlefield (Arena of Tactics) explained", "https://game8.co/games/Aion-2/archives/632380"],
-      ["Data", "gamewith.ai · Daevanion Board Planner, Chanter (full node layout, read 3 Nov 2026)", "https://gamewith.ai/aion2/en/daevanion-planner/chanter"],
+      ["Data", "NCSoft character info · Daevanion boards of the EU top players (official node layout and picks, read daily)", "https://aion2.plaync.com/en-us/characters/index"],
       ["Data", "thegameswiki.com · Pantheon", "https://thegameswiki.com/aion-2/wiki/pantheon"],
       ["Data", "aion2vault · Ariel Daevanion board: node counts, costs, cheapest routes", "https://aion2vault.com/builds/ariel-daevanion/"],
       ["Data", "endgametools · Hard modes Krao Cave, Draupnir and the Ariel board", "https://endgametools.com/en/aion-2/news/aion-2-hard-mode-ariel-board"],

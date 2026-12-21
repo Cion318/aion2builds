@@ -25,6 +25,16 @@ Click **Run workflow** there (only the repo owner can). Run it locally with `nod
 The PvP Soul Binding block is not rebuilt (the API only shows the gear a character wears now); it keeps the
 last manual read. Refresh `scripts/roster.json` now and then, when the top of the ranking changes.
 
+## Daevanion boards
+
+The Daevanion tab draws every board from NCSoft's official character info, the same data aion2index shows:
+`scripts/update-daevanion.mjs` reads the boards of the strongest roster players per class (16 of the first 24) and writes
+`js/data/daevanion-meta.js` (node layout, effects, and how many of them opened each node). `scripts/plan-daevanion.mjs` then
+builds `js/data/daevanion-plans.js`: the stage targets per class and mode follow those picks (skills that few top players level
+are marked *skip*), and the path planner prefers Attack, Critical Hit and the other damage stats and avoids Max MP and
+Critical Hit Resist. The rules are at the top of `plan-daevanion.mjs`; the Ariel, Azphel and Marchutan plans are written there
+by hand. Both scripts run in the daily workflow after `update-meta.mjs`. Button *Top 16 players* on the board shows the picks.
+
 ## Arcana calculator
 
 Tab **Arcana Calculator** (`js/arcana-calc.js`): pick up to eight active skills with a current and a target

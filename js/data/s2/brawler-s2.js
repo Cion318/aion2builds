@@ -5,7 +5,7 @@
   c.season2 = {
     barSource: "main and filler groups from the KR guide by U4N (14–17 Dec 2026); column layout and PvP / BF bars derived",
     changes: [],
-    changelog: { skills: ["New class in Season 2: there is no Season 1 Brawler on Global, so nothing was replaced."], stigmas: ["New class: Ferocity, Full Force, Pulverize, Phantom, Focused Block in both the KR guide (U4N) and the first Global guide (Atreia Lens)."], gear: ["The Brawler uses Fists. Five free character slots for the new class (official)."], daevanion: ["New class: the boards are drawn from the KR client layout (153 nodes per white board)."] },
+    changelog: { skills: ["New class in Season 2: there is no Season 1 Brawler on Global, so nothing was replaced."], stigmas: ["New class: Ferocity, Full Force, Pulverize, Phantom, Focused Block in both the KR guide (U4N) and the first Global guide (Atreia Lens)."], gear: ["The Brawler uses Fists. Five free character slots for the new class (official)."], daevanion: ["New class: the boards come from the official character info, like every other class."] },
     levels: { pve: "Exploding Fist 20, Ascending Blow 20, Chain Fist 20, Ground Smash 18, Rampage 17, Typhoon Flurry 17, Flurry / Roundhouse / Whirlwind 15, Shoulder Tackle 14, Sweeping Kick 12 (Atreia Lens, Global, 16 Dec; U4N KR agrees on the top two).", pvp: "Defiance 16–20, Ascending Blow 16–20, Exploding Fist 16–20, Shoulder Tackle 16, Sweeping Kick 16." },
     bar: {
       pve: [
