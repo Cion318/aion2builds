@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var CLASSES = window.AION_CLASS_LIST, DATA = window.AION_CLASSES, BOARDS = window.AION_BOARDS;
+  var CLASSES = window.AION_CLASS_LIST, DATA = window.AION_CLASSES;
   var MODES = [["pve", "PvE"], ["pvp", "PvP"], ["bf", "Battlefield"]];
   var TABS = [["overview", "Meta Build", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["skills", "Skills", "M13 2 4 14h7l-1 8 9-12h-7z"], ["macros", "Macros", "M3 6h18v12H3zM7 10h2M11 10h2M15 10h2M7 14h10"], ["daevanion", "Daevanion", "M12 3v18M3 12h18M6 6l12 12M18 6 6 18"], ["arcana", "Arcana", "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"], ["acalc", "Arcana Calculator", "M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"], ["gear", "Stats & Gear", "M4 20V10M10 20V4M16 20v-7M22 20H2"], ["pets", "Pets", "M5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM15 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 17c0-3 2-5 5-5s5 2 5 5-2 4-5 4-5-1-5-4z"], ["pantheon", "Pantheon", "M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-7 10 7z"]];
   var state = { cls: "templar", mode: "pve", tab: "overview", board: "Nezekan", step: 2, sig: 0, home: true, faction: "asmo" };
@@ -196,14 +196,7 @@
       table(["Set", "2 cards", "4 cards", "Use"], S.arcana.sets, 760).replace(/<td>/g, "<td style='white-space:normal'>") +
       '<div class="grid wide"><div class="card"><h3>Getting and fixing the cards</h3>' + ul(S.arcana.rules) + '</div><div class="note warn" style="align-self:start"><b>KR ≠ Global.</b> ' + S.arcana.krNote + "</div></div>" ;
   }
-  function marchutanSection(m) {
-    var S = window.AION_S2; if (!S || !S.marchutan) return "";
-    var mtStats = S.marchutan.stats.map(function (r) { return [r[0], '<span class="mono">' + r[1] + "</span>", r[2]]; });
-    return head("Marchutan board · what it gives", "Own crystal pool, stats only, points from Expedition rewards. The stages above are our order for " + ({ pve: "PvE", pvp: "PvP", bf: "Battlefield" })[m] + ".") +
-      '<div class="kpis">' + S.marchutan.facts.map(function (f) { return '<div class="kpi"><span class="n">' + f[0] + '</span><span class="l">' + f[1] + "</span></div>"; }).join("") + "</div>" +
-      '<div class="grid wide"><div class="card"><h3>What is on the full board</h3><div class="tags"><span class="tag unv">KR client data</span></div>' + table(["Stat", "Total", "Nodes"], mtStats, 380) + '</div>' +
-      '<div class="card"><h3>Where the points come from</h3>' + ul(S.marchutan.sources) + '<p class="sub">Layout and node values: astralia.gg Daevanion planner (KR client, same board for every class). Global calls it “various stats” only; check the values in game.</p></div></div>';
-  }
+
 
   /* ---------- PETS ---------- */
   /* Genus Insight boards drawn like the in-game window: lock, line name, value; best line in gold, second best below it. */
@@ -291,231 +284,271 @@
   }
 
   /* ---------- DAEVANION ---------- */
-  var cache = {};
+  /* Layouts and top-player picks: js/data/daevanion-meta.js (official character info, refreshed daily).
+     Stage targets, skips and weights: js/data/daevanion-plans.js. */
+  var DVM = window.AION_DVMETA || { classes: {}, shared: { boards: {} } }, DVP = window.AION_DVPLAN || { classes: {}, stats: {} };
+  var WHITE4 = ["Nezekan", "Zikel", "Vaizel", "Triniel"], OUTER3 = ["Ariel", "Azphel", "Marchutan"];
+  var UNLOCK = { Nezekan: "Lv 12", Zikel: "Lv 20", Vaizel: "Lv 30", Triniel: "Lv 40", Ariel: "Lv 45", Azphel: "Lv 45", Marchutan: "Season 2 · Expedition rewards" };
+  var GNAME = { C: "Common", R: "Rare", E: "Legend", U: "Unique" };
+  var cache = {}, planCache = {};
   function loadBoard(name) {
-    var ck = (name === "Ariel" ? "ariel" : name === "Marchutan" ? "marchutan" : state.cls) + ":" + name;
+    var ck = state.cls + ":" + name;
     if (cache[ck]) return cache[ck];
-    var B = name === "Ariel" ? BOARDS.ariel : name === "Marchutan" ? BOARDS.marchutan : BOARDS[state.cls], b = B.boards[name], map = {}, list = [], start = null;
-    b.nodes.split(";").forEach(function (s) {
-      var p = s.split(","), n = { r: +p[0], c: +p[1], k: p[2], g: p[3][0], cost: +p[3][1], name: B.names[+p[4]] };
-      n.id = n.r + "," + n.c; map[n.id] = n; list.push(n); if (n.k === "*") start = n;
+    var shared = OUTER3.indexOf(name) > -1, K = DVM.classes[state.cls], src = shared ? DVM.shared : K;
+    if (!K || !src || !src.boards[name]) return null;
+    var picks = (K.picks[name] || "").split(","), map = {}, list = [], start = null, total = 0;
+    src.boards[name].split(";").forEach(function (s, i) {
+      var p = s.split(","), n = { r: +p[0], c: +p[1], k: p[2], g: p[3][0], cost: +p[3][1], name: src.names[+p[4]], eff: src.effects[+p[4]] || "", pick: picks[i] === undefined || picks[i] === "" ? -1 : +picks[i] };
+      n.id = n.r + "," + n.c; map[n.id] = n; list.push(n); total += n.cost; if (n.k === "*") start = n;
     });
     list.forEach(function (n) { n.adj = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(function (d) { return map[(n.r + d[0]) + "," + (n.c + d[1])]; }).filter(Boolean); });
-    return (cache[ck] = { name: name, total: b.total, unlock: b.unlock, list: list, map: map, start: start });
+    return (cache[ck] = { name: name, total: total, unlock: UNLOCK[name] || "", list: list, map: map, start: start, n: K.n || 0 });
   }
-  function dijkstra(board, owned) {
+  /* Path weights: offensive nodes count cheaper, MP / Critical Hit Resist and skipped skills dearer, so the cheapest path
+     to a target runs over damage stats where the board allows it. Crystal costs shown are always the real ones. */
+  function weigher(board, m, meta, skip) {
+    var S = DVP.stats || {}, off = S.offense ? S.offense[m === "pve" ? "pve" : "pvp"] : [], avoid = S.avoid || [], w = S.weights || { good: 0.55, avoid: 3, skip: 4, skill: 1.3 };
+    var memo = {};
+    return function (n) {
+      if (n.k === "*") return 1;
+      if (memo[n.name] !== undefined) return memo[n.name];
+      var f = 1;
+      if (n.k === "S") f = skip.indexOf(n.name) > -1 ? w.skip : meta.indexOf(n.name) > -1 ? w.good : w.skill;
+      else {
+        var parts = n.name.split(/,\s*/);
+        if (parts.some(function (x) { return off.indexOf(x) > -1; })) f = w.good;
+        else if (parts.every(function (x) { return avoid.indexOf(x) > -1; })) f = w.avoid;
+      }
+      return (memo[n.name] = f);
+    };
+  }
+  function dijkstra(board, owned, wf) {
     var dist = {}, prev = {}, done = {}, open = [];
     Object.keys(owned).forEach(function (id) { dist[id] = 0; open.push(id); });
     while (open.length) {
       var bi = 0; for (var i = 1; i < open.length; i++) if (dist[open[i]] < dist[open[bi]]) bi = i;
       var id = open.splice(bi, 1)[0]; if (done[id]) continue; done[id] = 1;
       board.map[id].adj.forEach(function (nb) {
-        if (owned[nb.id]) return;
-        var d = dist[id] + nb.cost;
+        if (nb.id in owned) return;
+        var d = dist[id] + nb.cost * (wf ? wf(nb) : 1);
         if (dist[nb.id] === undefined || d < dist[nb.id]) { dist[nb.id] = d; prev[nb.id] = id; open.push(nb.id); }
       });
     }
     return { dist: dist, prev: prev };
   }
-  /* Greedy planner: takes each target node in stage order and adds the cheapest connecting path (same idea as the planner site). */
-  function plan(board, stages) {
-    var owned = {}; owned[board.start.id] = 0; var targets = {}, cost = [];
-    stages.forEach(function (st, si) {
-      var before = Object.keys(owned).length, spent = 0;
-      st.targets.forEach(function (t) {
-        var spec = Array.isArray(t) ? t[0] : t, count = Array.isArray(t) ? t[1] : 1, uOnly = false;
-        if (spec.indexOf("@U") > -1) { uOnly = true; spec = spec.replace("@U", ""); }
-        for (var k = 0; k < count; k++) {
-          var cands = board.list.filter(function (n) { return n.name === spec && !(n.id in owned) && (!uOnly || n.g === "U"); });
-          if (!cands.length) break;
-          var d = dijkstra(board, owned), best = null;
-          cands.forEach(function (n) { if (d.dist[n.id] !== undefined && (!best || d.dist[n.id] < d.dist[best.id])) best = n; });
-          if (!best) break;
-          var cur = best.id, path = [];
-          while (!(cur in owned)) { path.push(cur); cur = d.prev[cur]; }
-          path.forEach(function (id) { owned[id] = si + 1; spent += board.map[id].cost; });
-          targets[best.id] = si + 1;
-        }
-      });
-      cost.push(spent);
-    });
-    return { owned: owned, targets: targets, cost: cost };
-  }
-  /* Stage 5 for the white boards: spends what is left of the shared pool (AION_STAGE5.pool) after stages 1-4. */
-  var WHITE4 = ["Nezekan", "Zikel", "Vaizel", "Triniel"];
-  function planPool(stages, extra) {
-    var res = {}, used = 0, ST = window.AION_STAGE5;
-    WHITE4.forEach(function (n) { res[n] = plan(loadBoard(n), stages); used += res[n].cost.reduce(function (a, c) { return a + c; }, 0); });
-    var si = stages.length + 1, rest = ST.pool - used, left0 = rest, taken = {};
-    WHITE4.forEach(function (n) { res[n].cost.push(0); });
-    function grab(n, spec, isSkill) {
-      var b = loadBoard(n), r = res[n], d = dijkstra(b, r.owned), best = null;
-      b.list.forEach(function (x) { if (x.name === spec && !(x.id in r.owned) && d.dist[x.id] !== undefined && d.dist[x.id] <= rest && (!best || d.dist[x.id] < d.dist[best.id])) best = x; });
-      if (!best) return false;
-      var cur = best.id, add = 0;
-      while (!(cur in r.owned)) { r.owned[cur] = si; add += b.map[cur].cost; cur = d.prev[cur]; }
-      if (isSkill) r.targets[best.id] = si;
-      r.cost[si - 1] += add; rest -= add; taken[spec] = (taken[spec] || 0) + 1; return true;
-    }
-    extra.sk.forEach(function (s) { WHITE4.forEach(function (n) { if (rest > 0) grab(n, s, true); }); });
-    extra.fill.forEach(function (group) {
-      var moved = true;
-      while (moved && rest > 0) { moved = false; group.forEach(function (spec) { WHITE4.forEach(function (n) { if (rest > 0 && grab(n, spec, false)) moved = true; }); }); }
-    });
-    var skills = extra.sk.filter(function (s) { return taken[s]; });
-    var d = "Stages 1–" + stages.length + " cost " + used + " of the " + ST.pool + " points on the four white boards. The last " + left0 + " go into " + (skills.length ? skills.join(", ") + ", then " : "") + extra.fill.map(function (g) { return g.join(" and "); }).join(", then ") + " nodes along the paths, spread over the four boards." + (rest > 0 ? " " + rest + " points could not be placed." : "") + " The pool is shared, so you can move points between boards.";
-    return { res: res, rest: rest, meta: { t: "Leftover points", d: d } };
-  }
-  /* Ariel (PvE) and Azphel (PvP): each has its own pool. You own AION_OUTER.budget points of the 232, so the last stage spends exactly what is left. */
-  function planOuter(board, spec, budget) {
+  function pathCost(board, owned, d, id) { var c = 0; while (!(id in owned)) { c += board.map[id].cost; id = d.prev[id]; } return c; }
+  function spec(t) { var s = Array.isArray(t) ? t[0] : t; return { name: s.replace("@U", ""), u: s.indexOf("@U") > -1, count: Array.isArray(t) ? t[1] : 1 }; }
+  /* One planner for every board: stage targets in order, each over the cheapest weighted path; then the fill groups
+     and the cheapest connected nodes until the budget is spent. budget = Infinity plans the targets only. */
+  function planBoard(board, stages, fill, budget, wf) {
     var owned = {}; owned[board.start.id] = 0;
-    var targets = {}, cost = [], rest = budget, stages = spec.st;
-    function grab(name, si) {
-      var d = dijkstra(board, owned), best = null;
-      board.list.forEach(function (n) { if (n.name === name && !(n.id in owned) && d.dist[n.id] !== undefined && d.dist[n.id] <= rest && (!best || d.dist[n.id] < d.dist[best.id])) best = n; });
+    var targets = {}, cost = [], r = { owned: owned, targets: targets, cost: cost, rest: budget, grab: grab };
+    function grab(sp, si, isTarget) {
+      var d = dijkstra(board, owned, wf), best = null;
+      board.list.forEach(function (n) {
+        if (n.name !== sp.name || (n.id in owned) || (sp.u && n.g !== "U") || d.dist[n.id] === undefined) return;
+        if (pathCost(board, owned, d, n.id) > r.rest) return;
+        if (!best || d.dist[n.id] < d.dist[best.id]) best = n;
+      });
       if (!best) return 0;
       var cur = best.id, add = 0;
       while (!(cur in owned)) { owned[cur] = si; add += board.map[cur].cost; cur = d.prev[cur]; }
-      targets[best.id] = si; rest -= add; return add;
+      if (isTarget) targets[best.id] = si;
+      r.rest -= add; return add;
     }
     stages.forEach(function (st, i) {
       var sp = 0;
-      st.targets.forEach(function (t) { var nm = Array.isArray(t) ? t[0] : t, c = Array.isArray(t) ? t[1] : 1; for (var k = 0; k < c; k++) { var a = grab(nm, i + 1); if (!a) break; sp += a; } });
+      (st.targets || []).forEach(function (t) { var s = spec(t); for (var k = 0; k < s.count; k++) { var a = grab(s, i + 1, true); if (!a) break; sp += a; } });
       cost.push(sp);
     });
-    var si = stages.length + 1, sp = 0, used = budget - rest, got = {};
-    spec.fill.forEach(function (g) {
+    return r;
+  }
+  function fillRest(board, r, fill, si, wf, budgetLeft) {
+    var spent = 0, got = {};
+    (fill || []).forEach(function (g) {
       var moved = true;
-      while (moved && rest > 0) { moved = false; g.forEach(function (nm) { if (rest > 0) { var a = grab(nm, si); if (a) { sp += a; moved = true; got[nm] = (got[nm] || 0) + 1; } } }); }
+      while (moved && r.rest > 0 && (budgetLeft === undefined || spent < budgetLeft)) {
+        moved = false;
+        g.forEach(function (nm) { if (r.rest > 0) { var a = r.grab(spec(nm), si, false); if (a) { spent += a; moved = true; got[nm] = (got[nm] || 0) + 1; } } });
+      }
     });
-    while (rest > 0) {
-      var d = dijkstra(board, owned), best = null;
-      board.list.forEach(function (n) { if (!(n.id in owned) && d.dist[n.id] !== undefined && d.dist[n.id] <= rest && (!best || d.dist[n.id] < d.dist[best.id])) best = n; });
+    return { spent: spent, got: got };
+  }
+  function fillCheapest(board, r, si, wf) {
+    var spent = 0;
+    while (r.rest > 0) {
+      var d = dijkstra(board, r.owned, wf), best = null;
+      board.list.forEach(function (n) { if (!(n.id in r.owned) && d.dist[n.id] !== undefined && pathCost(board, r.owned, d, n.id) <= r.rest && (!best || d.dist[n.id] < d.dist[best.id])) best = n; });
       if (!best) break;
       var cur = best.id, add = 0;
-      while (!(cur in owned)) { owned[cur] = si; add += board.map[cur].cost; cur = d.prev[cur]; }
-      rest -= add; sp += add;
+      while (!(cur in r.owned)) { r.owned[cur] = si; add += board.map[cur].cost; cur = d.prev[cur]; }
+      r.rest -= add; spent += add;
     }
-    cost.push(sp);
-    var names = []; spec.fill.forEach(function (g) { var l = g.filter(function (nm) { return got[nm]; }).map(function (nm) { return nm.replace(/ [+][0-9.]+ ?%?$/, ""); }); if (l.length) names.push(l.join(", ")); });
-    var d2 = "Stages 1–" + stages.length + " cost " + used + " of your " + budget + " points. The last " + sp + " go into " + names.join(", then ") + " nodes along the paths, then the cheapest connected nodes until the budget is spent exactly." + (rest > 0 ? " " + rest + " points could not be placed." : "");
-    return { owned: owned, targets: targets, cost: cost, rest: rest, stages: stages.concat([{ t: "Fill to " + budget, d: d2 }]) };
+    return spent;
   }
-  function abbr(n) { var w = n.split(/\s+/); return w.length > 1 ? w.map(function (x) { return x[0]; }).join("").slice(0, 3).toUpperCase() : n.slice(0, 3); }
-  var GC = { C: "var(--g-common)", R: "var(--g-rare)", E: "var(--g-epic)", U: "var(--g-unique)" };
-  function boardSvg(board, res, step, skip) {
-    var S = 44, W = 15 * S, out = '<svg class="board" viewBox="0 0 ' + W + " " + W + '" role="img" aria-label="' + board.name + ' Daevanion board">';
+  function metaSkills(P) { var a = []; P.stages.forEach(function (s) { (s.targets || []).forEach(function (t) { var n = spec(t).name; if (a.indexOf(n) < 0) a.push(n); }); }); return a.concat(P.extra || []); }
+  function shortStat(n) { return n.replace(/ [+][0-9.]+ ?%?$/, ""); }
+  /* The four class boards share one pool: stages 1-4 per board, then the rest of the pool over all four boards. */
+  function planPool(m) {
+    var P = DVP.classes[state.cls][m], pool = DVP.pool || 416, meta = metaSkills(P), res = {}, used = 0;
+    WHITE4.forEach(function (n) {
+      var b = loadBoard(n), wf = weigher(b, m, meta, P.skip || []);
+      res[n] = planBoard(b, P.stages, null, Infinity, wf); res[n].wf = wf; res[n].b = b;
+      used += res[n].cost.reduce(function (a, c) { return a + c; }, 0);
+    });
+    var si = P.stages.length + 1, rest = pool - used, left0 = rest, taken = {};
+    WHITE4.forEach(function (n) { res[n].cost.push(0); res[n].rest = 0; });
+    function grabAny(n, nm, isSkill) {
+      var r = res[n]; r.rest = rest; var a = r.grab(spec(nm), si, isSkill); rest = r.rest;
+      if (a) { r.cost[si - 1] += a; taken[nm] = 1; } return a;
+    }
+    (P.s5 || []).forEach(function (s) { WHITE4.forEach(function (n) { if (rest > 0) grabAny(n, s, true); }); });
+    (P.fill || []).forEach(function (group) {
+      var moved = true;
+      while (moved && rest > 0) { moved = false; group.forEach(function (nm) { WHITE4.forEach(function (n) { if (rest > 0 && grabAny(n, nm, false)) moved = true; }); }); }
+    });
+    WHITE4.forEach(function (n) { var r = res[n]; r.rest = rest; var a = fillCheapest(r.b, r, si, r.wf); r.cost[si - 1] += a; rest = r.rest; });
+    var sk = (P.s5 || []).filter(function (s) { return taken[s]; });
+    var d = "Stages 1–" + P.stages.length + " cost " + used + " of the " + pool + " points on the four class boards. The last " + left0 + " go into " + (sk.length ? sk.join(", ") + ", then " : "") +
+      (P.fill || []).map(function (g) { return g.map(function (x) { return spec(x).name.replace(/, /g, " / "); }).join(", "); }).join(", then ") + " along the paths, spread over the four boards." + (rest > 0 ? " " + rest + " points could not be placed." : "") + " Max MP and Critical Hit Resist only where a path has to cross them.";
+    return { res: res, rest: rest, meta: { t: "Leftover points", d: d } };
+  }
+  /* Ariel, Azphel, Marchutan: own pools of DVP.budget[board] points. */
+  function planOuter(board, m) {
+    var key = board.name.toLowerCase(), O = DVP[key] || {}, P = O[state.cls] || O[m] || O.pvp || O.all;
+    if (!P) return null;
+    var budget = (DVP.budget || {})[board.name] || board.total, skip = (O.skip && O.skip[m]) || [];
+    var wf = weigher(board, key === "ariel" ? "pve" : key === "azphel" ? "pvp" : m, [], skip);
+    var r = planBoard(board, P.st, null, budget, wf), si = P.st.length + 1, used = budget - r.rest;
+    var f = fillRest(board, r, P.fill, si, wf), sp = f.spent + fillCheapest(board, r, si, wf);
+    r.cost.push(sp);
+    var names = []; (P.fill || []).forEach(function (g) { var l = g.filter(function (nm) { return f.got[nm]; }).map(function (nm) { return spec(nm).name.replace(/, /g, " / "); }); if (l.length) names.push(l.join(", ")); });
+    var d2 = "Stages 1–" + P.st.length + " cost " + used + " of your " + budget + " points. The last " + sp + " go into " + (names.join(", then ") || "the cheapest nodes") + " along the paths, then the cheapest connected nodes (offensive first) until the budget is spent." + (r.rest > 0 ? " " + r.rest + " points could not be placed." : "");
+    r.stages = P.st.concat([{ t: "Fill to " + budget, d: d2 }]); r.budget = budget; r.skip = skip;
+    return r;
+  }
+  /* What the top players opened: every node with a pick rate of at least 50 %. */
+  function topView(board) { var o = {}; o[board.start.id] = 0; board.list.forEach(function (n) { if (n.pick >= 50) o[n.id] = 1; }); return { owned: o, targets: {}, cost: [] }; }
+
+  var IMG = "https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_";
+  var GIMG = { C: "common", R: "rare", E: "legend", U: "unique" };
+  var START = { assassin: "assassin", chanter: "chanter", cleric: "cleric", gladiator: "gladiator", ranger: "ranger", sorcerer: "sorcerer", templar: "templar", spiritmaster: "elementalist", brawler: "fighter" };
+  var SHORT = { "Attack": "ATK", "Critical Hit": "CRIT", "Critical Hit Resist": "CRES", "Max HP": "HP", "Max MP": "MP", "Defense": "DEF", "Combat Speed": "SPD", "Cooldown Reduction": "CDR", "Damage Boost": "DMG", "Damage Tolerance": "TOL", "Critical Damage Boost": "CDMG", "Critical Damage Tolerance": "CTOL", "Multi-Hit Chance": "MHIT", "Multi-Hit Resist": "MRES", "Accuracy": "ACC", "Evasion": "EVA", "Block": "BLK", "Endurance": "END", "Endurance Penetration": "EPEN", "Restoration": "REST", "Restoration Penetration": "RPEN", "Weapon Damage Boost": "WDMG", "Weapon Damage Tolerance": "WTOL", "Increases Max HP": "HP", "Status Effect Chance": "SEC", "Status Effect Resist": "SER", "Boss Damage Boost": "BDMG", "Boss Damage Tolerance": "BTOL", "Boss Attack": "BATK", "Boss Defense": "BDEF" };
+  function lbl(n) {
+    if (n.k === "S") { var w = n.name.split(/\s+/); return w.length > 1 ? w.map(function (x) { return x[0]; }).join("").slice(0, 3).toUpperCase() : n.name.slice(0, 3); }
+    var parts = n.name.split(/,\s*/).map(function (x) { var p = x.match(/^(PvE|PvP) (.*)$/); return p ? (p[1] === "PvP" ? "p" : "e") + (SHORT[p[2]] || p[2].slice(0, 3)) : SHORT[x] || x.slice(0, 4); });
+    return parts.length > 1 ? parts[0] + "+" : parts[0];
+  }
+  /* Drawn like the in-game window: square tiles with the official node art, dark when not learned, lit when learned. */
+  function boardSvg(board, res, step, skip, top) {
+    var S = 46, T = 40, r0 = 99, r1 = 0, c0 = 99, c1 = 0;
+    board.list.forEach(function (n) { r0 = Math.min(r0, n.r); r1 = Math.max(r1, n.r); c0 = Math.min(c0, n.c); c1 = Math.max(c1, n.c); });
+    var out = '<svg class="board ig" viewBox="' + ((c0 - 1) * S - 8) + " " + ((r0 - 1) * S - 8) + " " + ((c1 - c0 + 1) * S + 16) + " " + ((r1 - r0 + 1) * S + 16) + '" role="img" aria-label="' + board.name + ' Daevanion board">';
     function xy(n) { return [(n.c - 0.5) * S, (n.r - 0.5) * S]; }
+    function lv(n) { return res && (n.id in res.owned) && (top || res.owned[n.id] <= step) ? res.owned[n.id] : -1; }
     board.list.forEach(function (n) {
       [board.map[n.r + "," + (n.c + 1)], board.map[(n.r + 1) + "," + n.c]].forEach(function (m) {
-        if (!m) return; var a = xy(n), b = xy(m), on = res && step > 0 && (n.id in res.owned) && (m.id in res.owned) && res.owned[n.id] <= step && res.owned[m.id] <= step;
-        out += '<line class="e' + (on ? (Math.max(res.owned[n.id], res.owned[m.id]) === step ? " on cur" : " on prev") : "") + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+        if (!m) return; var a = xy(n), b = xy(m), ln = lv(n), lm = lv(m), on = (top || step > 0) && ln > -1 && lm > -1;
+        out += '<line class="e' + (on ? (top ? " on top" : Math.max(ln, lm) === step ? " on cur" : " on prev") : "") + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
       });
     });
     board.list.forEach(function (n) {
-      var p = xy(n), st = res && step > 0 && (n.id in res.owned) && res.owned[n.id] <= step ? res.owned[n.id] : 0;
-      var isT = res && n.id in res.targets && res.targets[n.id] <= step, sk = skip.indexOf(n.name) > -1 && n.k === "S" && !st;
-      var cls = "n" + (st ? " on " + (st === step ? "stcur" : "stprev") : step > 0 ? " dim" : "") + (isT ? " tg" : "");
-      var r = n.k === "*" ? 12 : n.k === "S" ? 13 : n.g === "U" ? 11 : n.g === "E" ? 8 : n.g === "R" ? 6.5 : 5;
-      out += '<g class="' + cls + '" data-id="' + n.id + '"><title>' + n.name + (n.k === "*" ? "" : " · " + { C: "Common", R: "Rare", E: "Epic", U: "Unique" }[n.g] + ", " + n.cost + " crystal" + (n.cost > 1 ? "s" : "")) + (st ? " · stage " + st : "") + "</title>";
-      if (st) out += '<circle class="halo" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r + 7) + '"/>';
-      if (n.k === "*") out += '<path class="b" fill="var(--accent)" d="M' + p[0] + " " + (p[1] - 13) + "l3.600 8 8.600.800-6.500 5.700 2 8.500-7.700-4.500-7.700 4.500 2-8.500-6.500-5.700 8.600-.8z\"/>";
-      else if (n.k === "S") out += '<rect class="b" x="' + (p[0] - 13) + '" y="' + (p[1] - 13) + '" width="26" height="26" rx="6" fill="' + GC[n.g] + '"/><text class="lbl" x="' + p[0] + '" y="' + p[1] + '">' + abbr(n.name) + "</text>";
-      else out += '<circle class="b" cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="' + GC[n.g] + '"/>';
-      if (isT) out += '<circle class="ring" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r + 4) + '" stroke="var(--sc)"/>';
-      if (sk && n.k !== "*") out += '<path class="skip" d="M' + (p[0] - 8) + " " + (p[1] - 8) + "l16 16m0-16l-16 16\"/>";
+      var p = xy(n), x = p[0] - T / 2, y = p[1] - T / 2, l = lv(n), lit = n.k === "*" || (l > -1 && (top || step > 0));
+      var stc = top ? "" : l > 0 && step > 0 ? (l === step ? " stcur" : " stprev") : "";
+      var isT = !top && res && n.id in res.targets && res.targets[n.id] <= step, sk = !top && skip.indexOf(n.name) > -1 && n.k === "S" && l < 1;
+      var img = n.k === "*" ? IMG + "start_" + (START[state.cls] || "gladiator") : IMG + GIMG[n.g] + (lit ? "_open" : "");
+      var tip = (n.k === "S" ? "Skill level · " : "") + n.name + (n.eff && n.eff !== n.name ? " (" + n.eff + ")" : "") + (n.k === "*" ? "" : " · " + GNAME[n.g] + ", " + n.cost + " crystal" + (n.cost > 1 ? "s" : "")) +
+        (l > 0 && !top ? " · stage " + l : "") + (n.pick > -1 && n.k !== "*" && board.n ? " · top " + board.n + " players: " + n.pick + " %" : "");
+      out += '<g class="n' + (lit ? " lit" : "") + stc + (n.k === "S" ? " sk" : "") + (isT ? " tg" : "") + '" data-id="' + n.id + '"><title>' + tip + "</title>" +
+        '<rect class="bg g' + n.g + '" x="' + x + '" y="' + y + '" width="' + T + '" height="' + T + '" rx="5"/>' +
+        '<image href="' + img + '.png" x="' + (x - 1) + '" y="' + (y - 1) + '" width="' + (T + 2) + '" height="' + (T + 2) + '"/>';
+      if (stc) out += '<rect class="hl" x="' + (x - 2) + '" y="' + (y - 2) + '" width="' + (T + 4) + '" height="' + (T + 4) + '" rx="6"/>';
+      if (n.k !== "*") out += '<text class="lbl" x="' + p[0] + '" y="' + (p[1] + T / 2 - 6) + '">' + (top ? n.pick + "%" : lbl(n)) + "</text>";
+      if (isT) out += '<circle class="tgd" cx="' + (x + T - 4) + '" cy="' + (y + 4) + '" r="4"/>';
+      if (sk) out += '<path class="skip" d="M' + (p[0] - 9) + " " + (p[1] - 9) + "l18 18m0-18l-18 18\"/>";
       out += "</g>";
     });
     return out + "</svg>";
   }
-  function arielView(A, m, ab) {
+  /* Totals of every stat on a board, and how far the top players got on it. */
+  function boardSummary(board) {
+    var tot = {}, order = [];
+    board.list.forEach(function (n) {
+      if (n.k === "*") return;
+      (n.k === "S" ? [n.name + " +1"] : n.eff.split(/,\s*/)).forEach(function (e) {
+        var mm = e.match(/^(.*?)\s*\+([0-9.]+)\s*(%?)$/); if (!mm) return;
+        var k = (n.k === "S" ? "Skill level: " : "") + mm[1].replace(/ Bonus$/, "");
+        if (!tot[k]) { tot[k] = { v: 0, pct: mm[3], nodes: 0, pick: 0 }; order.push(k); }
+        tot[k].v += +mm[2]; tot[k].nodes++; tot[k].pick += Math.max(0, n.pick);
+      });
+    });
+    return order.sort(function (a, b) { return tot[b].pick / tot[b].nodes - tot[a].pick / tot[a].nodes; }).map(function (k) {
+      var t = tot[k]; return [k, '<span class="mono">+' + (Math.round(t.v * 10) / 10) + (t.pct ? " %" : "") + "</span>", t.nodes, board.n ? '<span class="mono">' + Math.round(t.pick / t.nodes) + " %</span>" : "–"];
+    });
+  }
+  function arielView(A) {
     var src = A.sources.map(function (r) { return [r[0], '<span class="mono">' + r[1] + "</span>", r[2]]; });
     return '<div style="display:grid;gap:16px">' +
-      (m !== "pve" ? '<div class="note warn"><b>PvE only.</b> Ariel adds PvE and boss stats, nothing for ' + (m === "pvp" ? "PvP" : "Battlefield") + ". Shown for completeness.</div>" : "") +
       '<div class="kpis">' + A.facts.map(function (f) { return '<div class="kpi"><span class="n">' + f[0] + '</span><span class="l">' + f[1] + "</span></div>"; }).join("") + "</div>" +
       '<div class="grid wide"><div class="card"><h3>Where the points come from</h3>' + table(["Dungeon (Hard)", "Item level", "Since"], src, 360) + "</div>" +
       '<div class="card"><h3>Fragments to crystals</h3>' + ul(A.convert) + "</div></div>" +
-      '<div class="note warn"><b>Check the cap in game.</b> ' + A.cap + "</div>" +
-      '<div class="grid wide"><div class="card"><h3>What is on the board</h3>' + table(["Node", "Cost", "Count"], A.nodes.map(function (r) { return [r[0], r[1], "<span style='white-space:nowrap'>" + r[2] + "</span>"]; }), 420) + '<p class="sub">104 nodes cost 1, 48 cost 2, 48 cost 3 and 32 cost 4, in points: 232 in total.</p></div>' +
-      '<div class="card"><h3>Cheapest routes to the damage corners</h3>' + table(["Route", "Points", "Gain"], A.routes, 420) +
-      '<h3 style="margin-top:6px">Spending order</h3><ol class="order">' + A.order.map(function (x) { return "<li><span>" + x + "</span></li>"; }).join("") + '</ol><div class="tags"><span class="tag derived">order derived</span></div></div></div>' +
-      (false ? '<div class="card"><h3>Board layout</h3><p class="sub">Exact positions and grades of all 153 nodes, taken from an in-game screenshot. The stat on each node is not known yet, so nothing is planned on it.</p>' + boardSvg(ab, null, 0, []) +
-        '<div class="legend"><span><i style="background:var(--g-common)"></i>Common 1 (104)</span><span><i style="background:var(--g-rare)"></i>Rare 2 (24)</span><span><i style="background:var(--g-epic)"></i>Epic 3 (16)</span><span><i style="background:var(--g-unique)"></i>Unique corner 4 (8)</span></div></div>' : '') +
-      "</div>";
+      '<div class="note warn"><b>Check the cap in game.</b> ' + A.cap + "</div></div>";
   }
   function daevanion(m) {
-    var D = C().daevanion, B = BOARDS[state.cls];
-    if (!B) {
-      var st = (D.plans[m] || D.plans.pvp).concat(m === "pve" ? [] : (D.azphel.pvp || []).map(function (s) { return { t: "Azphel · " + s.t, d: s.d }; }));
-      return changelog("daevanion") + head("Daevanion Board", D.pool) +
-        '<div class="tags">' + modeTag(m) + '<span class="tag derived">priorities derived</span><span class="tag unv">no board layout yet</span></div>' +
-        '<div class="note warn"><b>No map yet.</b> ' + (D.noBoard || "The node layout for this class is not published yet.") + "</div>" +
-        '<div class="grid wide">' + st.map(function (s, i) { return '<div class="card flat"><div class="tags"><span class="mono" style="color:var(--accent);font-weight:600">Stage ' + (i + 1) + "</span></div><h3>" + s.t + '</h3><p class="sub">' + s.d + "</p></div>"; }).join("") + "</div>" +
-        (D.skip && D.skip[m] ? '<div class="note"><b>Leave out in this mode.</b> ' + D.skip[m].join(", ") + "</div>" : "") +
-        marchutanSection(m) + later("Daevanion boards", D.later || []);
+    var D = C().daevanion, P = DVP.classes[state.cls] && DVP.classes[state.cls][m];
+    if (!P || !loadBoard("Nezekan")) {
+      return changelog("daevanion") + head("Daevanion Board", D.pool) + '<div class="note warn"><b>No board data.</b> The board layout for this class could not be loaded.</div>';
     }
-    var names = Object.keys(B.boards);
-    var white = ["Nezekan", "Zikel", "Vaizel", "Triniel"];
-    var plans = D.plans[m], azPlan = D.azphel.pvp, skip = D.skip[m];
-    var MAR = window.AION_MARCHUTAN, isMar = state.board === "Marchutan" && MAR && BOARDS.marchutan;
-    if (state.board === "Marchutan" && !isMar) state.board = "Nezekan";
-    var isOut = state.board === "Azphel" || state.board === "Ariel" || isMar, OUT = window.AION_OUTER;
-    var board = loadBoard(state.board), budget = isMar ? MAR.budget : OUT && OUT.budget;
-    var po = isMar ? planOuter(board, MAR.plans[m], MAR.budget) : isOut && OUT ? planOuter(board, OUT.classes[state.board.toLowerCase()][state.cls], OUT.budget) : null;
-    if (isMar) skip = MAR.skip[m] || [];
-    var S5 = window.AION_STAGE5 && window.AION_STAGE5.classes[state.cls] && window.AION_STAGE5.classes[state.cls][m];
-    var pp = S5 ? planPool(plans, S5) : null;
-    var plansAll = pp ? plans.concat([pp.meta]) : plans;
-    var stages = po ? po.stages : plansAll;
-    var res = po ? po : (pp && WHITE4.indexOf(state.board) > -1 ? pp.res[state.board] : plan(board, stages));
-    var step = Math.min(state.step, stages.length);
-    var cum = []; if (res) { var a = 0; res.cost.forEach(function (c) { a += c; cum.push(a); }); }
+    if (OUTER3.concat(WHITE4).indexOf(state.board) < 0 || !loadBoard(state.board)) state.board = "Nezekan";
+    var isOut = OUTER3.indexOf(state.board) > -1, board = loadBoard(state.board), skip = P.skip || [];
+    var pk = state.cls + ":" + m + ":" + (isOut ? state.board : "white");
+    if (!planCache[pk]) planCache[pk] = isOut ? planOuter(board, m) : planPool(m);
+    var po = isOut ? planCache[pk] : null, pp = isOut ? null : planCache[pk];
+    if (isOut) skip = po.skip;
+    var plansAll = P.stages.concat([pp ? pp.meta : null]).filter(Boolean);
+    var stages = po ? po.stages : plansAll, res = po ? po : pp.res[state.board];
+    var top = state.step === "top", step = top ? 0 : Math.min(state.step, stages.length);
+    var cum = [], a = 0; res.cost.forEach(function (c) { a += c; cum.push(a); });
 
-    var bar = '<div class="dvbar" role="tablist">' + white.map(function (n) { return '<button role="tab" data-board="' + n + '" aria-selected="' + (state.board === n) + '">' + n + "</button>"; }).join("") +
-      '<span class="sep"></span><button role="tab" data-board="Azphel" aria-selected="' + (state.board === "Azphel") + '"' + (m === "pve" ? ' title="PvP board"' : "") + ">Azphel</button>" +
-      '<button role="tab" data-board="Ariel" aria-selected="' + (state.board === "Ariel") + '">Ariel</button>' +
-      (MAR && BOARDS.marchutan ? '<button role="tab" data-board="Marchutan" aria-selected="' + (state.board === "Marchutan") + '">Marchutan <span class="tag s2">S2</span></button>' : "") + "</div>";
-    var steps = board ? '<div class="dvbar steps" role="group" aria-label="Stage">' + ['<button data-step="0" aria-selected="' + (step === 0) + '">Empty</button>'].concat(stages.map(function (s, i) { return '<button data-step="' + (i + 1) + '" aria-selected="' + (step === i + 1) + '">Stage ' + (i + 1) + "</button>"; })).join("") + "</div>" : "";
+    var bar = '<div class="dvbar" role="tablist">' + WHITE4.map(function (n) { return '<button role="tab" data-board="' + n + '" aria-selected="' + (state.board === n) + '">' + n + "</button>"; }).join("") +
+      '<span class="sep"></span>' + OUTER3.filter(function (n) { return loadBoard(n); }).map(function (n) { return '<button role="tab" data-board="' + n + '" aria-selected="' + (state.board === n) + '"' + (n === "Azphel" ? ' title="PvP board"' : n === "Ariel" ? ' title="PvE board"' : "") + ">" + n + (n === "Marchutan" ? ' <span class="tag s2">S2</span>' : "") + "</button>"; }).join("") + "</div>";
+    var steps = '<div class="dvbar steps" role="group" aria-label="Stage">' + ['<button data-step="0" aria-selected="' + (!top && step === 0) + '">Empty</button>'].concat(stages.map(function (s, i) { return '<button data-step="' + (i + 1) + '" aria-selected="' + (!top && step === i + 1) + '">Stage ' + (i + 1) + "</button>"; })).join("") +
+      (board.n ? '<span class="sep"></span><button data-step="top" aria-selected="' + top + '" title="Nodes that at least half of the sampled top players opened">Top ' + board.n + " players</button>" : "") + "</div>";
 
-    var side = "", main = "";
-    if (!board) {
-      main = "";
-    } else {
-      var used = step ? cum[step - 1] : 0;
-      main = '<div style="display:grid;gap:10px">' + boardSvg(board, res, step, skip) +
-        '<div class="info" id="dvinfo">Hover a node.</div>' +
-        '<div class="legend"><span><i style="background:var(--g-common)"></i>Common 1</span><span><i style="background:var(--g-rare)"></i>Rare 2</span><span><i style="background:var(--g-epic)"></i>Epic 3</span><span><i style="background:var(--g-unique)"></i>Unique 4</span><span><i class="sq" style="background:var(--g-epic)"></i>Square = skill level (3 letters)</span><span><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10m0-10L2 12" stroke="var(--pvp)" stroke-width="2.500" fill="none"/></svg>Skip</span>' +
-          (step > 0 ? '<span><i class="ring-cur"></i>New in stage ' + step + '</span>' + (step > 1 ? '<span><i class="ring-prev"></i>Stages 1–' + (step - 1) + '</span>' : "") : "") + "</div></div>";
-      var rows = stages.map(function (s, i) {
-        return '<div class="card flat" style="gap:6px"><div class="tags"><span class="mono" style="color:' + (i + 1 === step ? "var(--cur)" : i + 1 < step ? "var(--prev)" : "var(--accent)") + ';font-weight:600">Stage ' + (i + 1) + '</span><span class="tag hyb">' + res.cost[i] + " crystals</span></div><h3>" + s.t + '</h3><p class="sub">' + s.d + "</p></div>";
-      }).join("");
-      side = '<div class="dvside"><div class="card"><div class="tags"><span class="mono" style="font-size:22px;font-weight:700;color:var(--mode)">' + used + "</span><span class=\"sub\">" + (po ? "of " + budget + " crystals you have (board total " + board.total + ") at stage " : "of " + board.total + " crystals on " + board.name + " at stage ") + step + "</span></div>" +
-        '<p class="sub">Unlocks at ' + board.unlock + (po ? ". Own pool, not shared with the other boards. Budget " + budget + " of " + board.total + " points." : ". Shares one pool with the other white boards.") + "</p></div>" + rows + "</div>";
-    }
+    var used = top ? 0 : step ? cum[step - 1] : 0;
+    var main = '<div style="display:grid;gap:10px">' + boardSvg(board, top ? topView(board) : res, step, skip, top) +
+      '<div class="info" id="dvinfo">Hover a node.</div>' +
+      '<div class="legend"><span><i class="gi gC"></i>Common 1</span><span><i class="gi gR"></i>Rare 2</span><span><i class="gi gE"></i>Legend 3</span><span><i class="gi gU"></i>Unique 4</span><span>3 letters = skill level</span>' +
+      '<span><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10m0-10L2 12" stroke="var(--pvp)" stroke-width="2.500" fill="none"/></svg>Skip</span>' +
+      (top ? "<span>Lit = opened by at least half of the top " + board.n + " players · number = share who opened it</span>" : step > 0 ? '<span><i class="ring-cur"></i>New in stage ' + step + "</span>" + (step > 1 ? '<span><i class="ring-prev"></i>Stages 1–' + (step - 1) + "</span>" : "") + '<span><i class="dot-tg"></i>Stage target</span>' : "") + "</div></div>";
+    var rows = stages.map(function (s, i) {
+      return '<div class="card flat" style="gap:6px"><div class="tags"><span class="mono" style="color:' + (i + 1 === step ? "var(--cur)" : i + 1 < step ? "var(--prev)" : "var(--accent)") + ';font-weight:600">Stage ' + (i + 1) + '</span><span class="tag hyb">' + res.cost[i] + " crystals</span></div><h3>" + s.t + '</h3><p class="sub">' + s.d + "</p></div>";
+    }).join("");
+    var side = '<div class="dvside"><div class="card"><div class="tags"><span class="mono" style="font-size:22px;font-weight:700;color:var(--mode)">' + used + "</span><span class=\"sub\">" + (po ? "of " + po.budget + " crystals you have (board total " + board.total + ") at stage " : "of " + board.total + " crystals on " + board.name + " at stage ") + (top ? "–" : step) + "</span></div>" +
+      '<p class="sub">Unlocks at ' + board.unlock + (po ? ". Own pool, not shared with the other boards." : ". Shares one pool of " + (DVP.pool || 416) + " points with the other three class boards.") + "</p></div>" + rows + "</div>";
 
-    /* pool table over the four white boards */
     var pool = "";
     if (!isOut) {
-      var totals = plansAll.map(function () { return 0; }), body = white.map(function (n) {
-        var r = pp ? pp.res[n] : plan(loadBoard(n), plans), cells = r.cost.map(function (c, i) { totals[i] += c; return c; });
-        var cumu = 0; return "<tr><td>" + n + "</td>" + cells.map(function (c) { cumu += c; return "<td class='nw mono'>" + cumu + "</td>"; }).join("") + "</tr>";
+      var totals = plansAll.map(function () { return 0; }), body = WHITE4.map(function (n) {
+        var r = pp.res[n], cu = 0; return "<tr><td>" + n + "</td>" + r.cost.map(function (c, i) { totals[i] += c; cu += c; return "<td class='nw mono'>" + cu + "</td>"; }).join("") + "</tr>";
       }).join("");
       var run = 0, tr = "<tr><td><b>All four boards</b></td>" + totals.map(function (c) { run += c; return "<td class='nw mono'><b>" + run + "</b></td>"; }).join("") + "</tr>";
-      pool = head("Crystals needed per stage · cumulative", "Computed from the real node layout with the cheapest connecting paths. The four white boards draw from one pool, so the last row is what you actually need. " + (D.poolNote || "") + "") +
+      pool = head("Crystals needed per stage · cumulative", "Computed from the official node layout with the cheapest paths that run over damage stats. The four class boards draw from one pool, so the last row is what you actually need.") +
         table(["Board"].concat(plansAll.map(function (p, i) { return "Stage " + (i + 1) + " · " + p.t; })), []).replace("<table", '<table class="pool"').replace("<tbody></tbody>", "<tbody>" + body + tr + "</tbody>");
     }
-    var shot = '<img class="shot" alt="" style="display:none" src="assets/daevanion/' + state.board.toLowerCase() + '.png" onload="this.style.display=\'block\'" onerror="this.remove()">';
+    var summary = head(board.name + " · what the full board gives", "Every stat and skill level on the board, summed over all nodes, sorted by how often the top players open them." + (board.n ? " Sample: " + DVM.sample + ", read " + DVM.date + "." : "")) +
+      table(["Stat", "Full board", "Nodes", "Top players"], boardSummary(board), 420);
+    var outNote = isOut && DVP[state.board.toLowerCase()] && DVP[state.board.toLowerCase()].note ? '<div class="note"><b>' + state.board + ".</b> " + DVP[state.board.toLowerCase()].note + "</div>" : "";
     return changelog("daevanion") + head("Daevanion Board", D.pool) +
-      '<div class="tags">' + modeTag(m) + '<span class="tag ok">real node layout</span>' + (isMar ? '<span class="tag unv">KR client data (astralia.gg)</span>' : po ? '<span class="tag ok">stats from shugo.gg</span>' : "") + (m === "bf" ? '<span class="tag unv">unverified for Battlefield</span>' : '<span class="tag derived">paths derived</span>') + "</div>" +
-      (m === "bf" && board ? bfWarn("It is not documented whether Daevanion is normalized in Battlefield. The PvP stages are shown.") : "") +
+      '<div class="tags">' + modeTag(m) + '<span class="tag ok">official node layout</span>' + (board.n ? '<span class="tag ok">top-player picks · ' + DVM.date + "</span>" : "") + (m === "bf" ? '<span class="tag unv">unverified for Battlefield</span>' : '<span class="tag derived">paths derived</span>') + "</div>" +
+      (m === "bf" ? bfWarn("It is not documented whether Daevanion is normalized in Battlefield. The PvP stages are shown.") : "") +
       (state.board === "Azphel" && m === "pve" ? '<div class="note warn"><b>PvP only.</b> Azphel adds PvP stats and Status Effect Chance / Resist, nothing for PvE. Shown for completeness.</div>' : "") +
-      (state.board === "Ariel" && m !== "pve" ? '<div class="note warn"><b>PvE only.</b> Ariel adds PvE and boss stats, nothing for ' + (m === "pvp" ? "PvP" : "Battlefield") + ". Shown for completeness.</div>" : "") + bar + steps + '<div class="dv">' + main + side + "</div>" + shot + pool +
-      (state.board === "Ariel" ? arielView(D.ariel, m, null) : "") +
-      ('<div class="note"><b>How to read this.</b> The board is the real 15×15 layout (89 nodes, 134 crystals for Nezekan, Zikel, Vaizel; 117/168 for Triniel; 153/232 for Azphel, Ariel and Marchutan). Azphel, Ariel and Marchutan each have their own crystal pool; their stages are planned against the budget shown at the top right. Node effects and costs are exact. The stage paths are our own plan: published guides give priorities but not node-by-node routes for every stage. A red × marks a skill node you can leave alone in this mode (Max MP nodes are low value too, but paths often have to cross them).</div>') +
-      (isMar ? marchutanSection(m) : "") + later("Daevanion boards", (D.later || []).filter(function (x) { return !/Marchutan/.test(x); }));
+      (state.board === "Ariel" && m !== "pve" ? '<div class="note warn"><b>PvE only.</b> Ariel adds PvE and boss stats, nothing for ' + (m === "pvp" ? "PvP" : "Battlefield") + ". Shown for completeness.</div>" : "") +
+      outNote + (!isOut && P.why ? '<div class="note"><b>Leave these skill nodes out (red ×).</b> ' + P.why + "</div>" : "") + bar + steps + '<div class="dv">' + main + side + "</div>" + pool + summary +
+      (state.board === "Ariel" && D.ariel && D.ariel.facts ? arielView(D.ariel) : "") +
+      '<div class="note"><b>How to read this.</b> Board layout, node effects and costs come from NCSoft’s official character info, the same data aion2index shows; “Top ' + (board.n || "") + ' players” lights what the strongest EU players of this class opened. The stage paths are our plan: stage targets follow those picks, the cheapest path to each target is chosen so that it runs over Attack, Critical Hit and the other damage stats, and Max MP and Critical Hit Resist are only crossed where the board leaves no other way. A red × marks a skill node that is not worth points in this mode.</div>' +
+      later("Daevanion boards", (D.later || []).filter(function (x) { return !/Marchutan/.test(x); }));
   }
-
-
 
   /* ---------- Season 2: skill icons, in-game hotbar, Judgment model ---------- */
   function abbr2(n) { return n.replace(/[’']/g, "").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 3).toUpperCase(); }
@@ -687,7 +720,7 @@
     else if ((b = e.target.closest("[data-mode]"))) { state.mode = b.dataset.mode; renderHead(); renderTabs(); renderMain(); setHash(); }
     else if ((b = e.target.closest("[data-tab]"))) { e.preventDefault(); state.tab = b.dataset.tab; if (state.home) { state.home = false; renderAll(); } else { renderTabs(); renderMain(); setHash(); } window.scrollTo({ top: 0 }); }
     else if ((b = e.target.closest("[data-board]")) && !b.disabled) { state.board = b.dataset.board; renderMain(); }
-    else if ((b = e.target.closest("[data-step]"))) { state.step = +b.dataset.step; renderMain(); }
+    else if ((b = e.target.closest("[data-step]"))) { state.step = b.dataset.step === "top" ? "top" : +b.dataset.step; renderMain(); }
   });
   var h = (location.hash || "").replace("#", "").split("/");
   if (DATA[h[0]]) { state.cls = h[0]; state.home = false; }

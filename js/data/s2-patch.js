@@ -35,7 +35,6 @@
     if (o && typeof o === "object") Object.keys(o).forEach(function (k) { if (k !== "season2") o[k] = deep(o[k]); });
     return o;
   }
-  var OU = window.AION_OUTER; if (OU && OU.classes) ["ariel", "azphel"].forEach(function (b) { var C = OU.classes[b]; if (C && !C.brawler && C.gladiator) C.brawler = C.gladiator; });
   var GN = window.AION_GENUS; if (GN && GN.classes && !GN.classes.brawler && GN.classes.gladiator) GN.classes.brawler = GN.classes.gladiator;
   Object.keys(D).forEach(function (id) {
     var c = D[id], X = c.season2; if (!X) return;

@@ -230,7 +230,7 @@ window.AION_CLASSES = window.AION_CLASSES || {};
       ["Global", "Metabot · Assassin leveling build and stigma guide", "https://metabot.gg/en/aion-2/guides/stigma-guide"],
       ["TW", "Arthars Gaming (Taiwan server) · PvE setup, as listed on aion2-guides.info", "https://aion2-guides.info/en/assassin"],
       ["KR", "AION2CAL data via aion2-meta.com: skill, stigma and arcana usage of the Korean top players", "https://aion2-meta.com/guides/assassin"],
-      ["Data", "gamewith.ai · Daevanion Board Planner, Assassin (full node layout, read 3 Nov 2026)", "https://gamewith.ai/aion2/en/daevanion-planner/assassin"],
+      ["Data", "NCSoft character info · Daevanion boards of the EU top players (official node layout and picks, read daily)", "https://aion2.plaync.com/en-us/characters/index"],
       ["Data", "thegameswiki.com · Pantheon", "https://thegameswiki.com/aion-2/wiki/pantheon"],
       ["Data", "aion2vault · Ariel Daevanion board: node counts, costs, cheapest routes", "https://aion2vault.com/builds/ariel-daevanion/"],
       ["Data", "endgametools · Hard modes Krao Cave, Draupnir and the Ariel board", "https://endgametools.com/en/aion-2/news/aion-2-hard-mode-ariel-board"],

@@ -218,7 +218,7 @@ window.AION_CLASSES = window.AION_CLASSES || {};
       ["Global", "Game8 · Battlefield (Arena of Tactics) explained", "https://game8.co/games/Aion-2/archives/632380"],
       ["KR", "땅우양 and 히요리 · Korean PvP builds (as listed on aion2-guides.info)", "https://aion2-guides.info/en/ranger"],
       ["KR", "AION2CAL data via aion2-meta.com: skill, stigma, arcana and gear usage of the Korean top players", "https://aion2-meta.com/guides/ranger"],
-      ["Data", "gamewith.ai · Daevanion Board Planner, Ranger (full node layout, read 3 Nov 2026)", "https://gamewith.ai/aion2/en/daevanion-planner/ranger"],
+      ["Data", "NCSoft character info · Daevanion boards of the EU top players (official node layout and picks, read daily)", "https://aion2.plaync.com/en-us/characters/index"],
       ["Data", "thegameswiki.com · Pantheon", "https://thegameswiki.com/aion-2/wiki/pantheon"],
       ["Data", "aion2vault · Ariel Daevanion board: node counts, costs, cheapest routes", "https://aion2vault.com/builds/ariel-daevanion/"],
       ["Data", "endgametools · Hard modes Krao Cave, Draupnir and the Ariel board", "https://endgametools.com/en/aion-2/news/aion-2-hard-mode-ariel-board"],

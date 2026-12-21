@@ -20,7 +20,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,12 +51,17 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: node scripts/update-meta.mjs
 
+      - name: Read the top players' Daevanion boards and rebuild the stage plans
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true   # gear and Arcana still get committed if this part fails
+        run: node scripts/update-daevanion.mjs && node scripts/plan-daevanion.mjs
+
       - name: Commit if the data changed
         if: steps.gate.outputs.run == 'true'
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          DATA="js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js"
+          DATA="js/data/gear-meta.js js/data/arcana-meta.js js/data/arcana-pools.js js/data/daevanion-meta.js js/data/daevanion-plans.js"
           if git diff --quiet -- $DATA; then echo "No changes."; exit 0; fi
           mkdir -p /tmp/new && cp $DATA /tmp/new/
           git config user.name "github-actions[bot]"
@@ -73,7 +78,7 @@ jobs:
             cp /tmp/new/* js/data/
             # new version tag on the data scripts in index.html, so browsers load the fresh files
             v=$(TZ=Europe/Berlin date +%Y%m%d-%H%M)
-            sed -i -E "s#(js/data/(gear-meta|arcana-meta|arcana-pools)\.js)(\?v=[0-9-]+)?\"#\1?v=$v\"#" index.html
+            sed -i -E "s#(js/data/(gear-meta|arcana-meta|arcana-pools|daevanion-meta|daevanion-plans)\.js)(\?v=[0-9a-z-]+)?\"#\1?v=$v\"#" index.html
             git add index.html $DATA
             git commit -q -m "Daily meta update $(TZ=Europe/Berlin date +%Y-%m-%d)"
             git push origin HEAD:main && exit 0

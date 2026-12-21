@@ -242,7 +242,7 @@ window.AION_CLASSES.templar = {
     ["Global", "Xia, NoBS, Leonis, trueeevil videos and boards (compiled 22 Oct 2026 for the earlier Templar build page)", "https://aion2-guides.info/en/templar/"],
     ["KR", "Inven · HiZeN, PvE Templar skill specialization and stigma setting (2 Apr 2026, 6-slot era, older)", "https://www.inven.co.kr/board/aion2/6438/12045"],
     ["KR", "aion2-meta.com KR dataset: skill, stigma and arcana usage of the top 6,457 Korean players", "https://aion2-meta.com/guides/templar/"],
-    ["Data", "gamewith.ai · Daevanion Board Planner, Templar (full node layout, read 3 Nov 2026)", "https://gamewith.ai/aion2/en/daevanion-planner/templar"],
+    ["Data", "NCSoft character info · Daevanion boards of the EU top players (official node layout and picks, read daily)", "https://aion2.plaync.com/en-us/characters/index"],
     ["Data", "metabot.gg · Stigma guide (shard costs per level)", "https://metabot.gg/en/aion-2/guides/stigma-guide"],
     ["Data", "thegameswiki.com · Pantheon", "https://thegameswiki.com/aion-2/wiki/pantheon"],
     ["Data", "gamesfuze.com · Pantheon unlock and upgrade", "https://gamesfuze.com/guides/aion-2-pantheon-guide-how-to-unlock-and-upgrade-statues/"],
