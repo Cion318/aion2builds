@@ -640,14 +640,15 @@ body.home .hero, body.home .lede, body.home .subnav { display: none; }
 .acx-plus { margin-left: auto; font-size: 11.5px; color: #7fc4ff; }
 
 /* card enhancement */
-.acx-enhs summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); }
-.acx-enhs summary::-webkit-details-marker { display: none; }
-.acx-enhs summary svg { margin-left: auto; color: var(--muted); transition: transform .15s; }
-.acx-enhs[open] summary svg { transform: rotate(180deg); }
-.acx-enhg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-@media (max-width: 560px) { .acx-enhg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.acx-enh { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
-.acx-enh select { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; font: 500 13px var(--f-mono); }
+.acx-own { align-content: start; }
+.acx-own select { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; padding: 4px 4px; font: 500 12.5px var(--f-mono); cursor: pointer; }
+.acx-own select:focus-visible { outline: none; border-color: var(--gold); }
+.acx-own .acx-rh select { margin-left: auto; }
+.acx-ol { display: flex; gap: 6px; min-width: 0; }
+.acx-ol .acx-slot { flex: 1; }
+.acx-ol select { flex: none; width: 54px; color: var(--gold); }
+.acx-onote { margin: 0; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.acx-onote.bad { color: var(--pvp); }
 
 /* output */
 .acx-out { display: grid; gap: 14px; min-width: 0; position: sticky; top: 64px; }
@@ -703,6 +704,7 @@ body.home .hero, body.home .lede, body.home .subnav { display: none; }
 .acx-cb li b { margin-left: auto; font-weight: 600; }
 .acx-cb li.t b { color: var(--gold); }
 .acx-cb li.ring b, .acx-card.ring li.t b { color: #7fc4ff; }
+.acx-cb li.o b { color: var(--fg); }
 .acx-cb li.f { color: var(--muted); }
 .acx-cb li.f.off { opacity: .6; }
 .acx-cb li i { font-style: normal; font-size: 10.5px; color: var(--muted); }

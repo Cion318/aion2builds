@@ -47,5 +47,7 @@ Rules it uses (checked on real cards): 4 different lines per card, +1 to +4 each
 on Unique cards (Legend one less); Parchment and Compass roll actives, Bell and Mirror passives, each skill on one
 of them; Chalice and Scales roll every skill; a ring line is +1 and rings roll actives only. The calculator plans
 active skills only.
+Step 3 takes the lines a card already has (skill and value). They are fixed: they count for the levels and use up lines and
+points of their card, and only the lines left on *Open* are planned.
 The skill pools per class are in `js/data/arcana-pools.js`; the daily update adds every skill it sees on a card or ring.
 Inputs are saved in the browser per class.
