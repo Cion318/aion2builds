@@ -6,6 +6,8 @@
    - Parchment and Compass roll actives, Bell and Mirror roll passives (each skill belongs to one of them);
      Chalice and Scales roll every skill of the class.
    - A ring skill line is +1. Two rings, up to 4 lines each; rings roll actives only.
+   Lines the player's cards already have (own) are fixed: they count for the levels and use up lines and points of
+   their card; the search only fills what is still open.
    Default picks: the Skills tab (order and target levels of the current mode).
    Skill pools per class: js/data/arcana-pools.js. Inputs are saved per class in the browser. */
 (function () {
@@ -31,7 +33,8 @@
   function clampLv(v) { v = Math.round(+v); return isNaN(v) ? LV_MIN : Math.max(LV_MIN, Math.min(LV_MAX, v)); }
 
   /* ---------- state ----------
-     { act: [{n, cur, tgt}], pas: [], enh: [6], rings: [[4], [4]] }. Up to 8 actives (passives are not planned).
+     { act: [{n, cur, tgt}], pas: [], enh: [6], rings: [[4], [4]], own: [6][4] }. Up to 8 actives (passives are not planned).
+     own: per card the lines it already has, {n: skill or "" for any other skill, v: 1-4}, null = open line.
      Default: the Skills tab's priority for this class (see tabPicks). */
   function norm(s) { return String(s).toLowerCase().replace(/\s*\(.*$/, "").replace(/[^a-z0-9]/g, ""); }
   function poolName(cls, name) {
@@ -82,7 +85,22 @@
     return { act: by("A", CUR_A, 20), pas: [] };
   }
   function emptyRings() { return [["*", "*", "*", "*"], ["*", "*", "*", "*"]]; }
-  function fresh(cls, mode) { var t = tabPicks(cls, mode); return { act: t.act, pas: t.pas, enh: [5, 5, 5, 5, 5, 5], rings: emptyRings(), mode: mode }; }
+  function emptyOwn() { return PARTS.map(function () { return [null, null, null, null]; }); }
+  function rolls(x, part) { return !HOME[part] || x.home === part; }                // can this card roll the skill?
+  function cleanOwn(cls, own) {
+    return PARTS.map(function (part, c) {
+      var L = Array.isArray(own) && Array.isArray(own[c]) ? own[c] : [], seen = {};
+      return [0, 1, 2, 3].map(function (k) {
+        var l = L[k], x = l && l.n ? info(cls, l.n) : null, v = l ? Math.round(+l.v) : 0;
+        if (!l || !(v >= 1 && v <= 4) || (l.n && (!x || !rolls(x, part) || seen[l.n]))) return null;
+        if (l.n) seen[l.n] = 1;
+        return { n: l.n || "", v: v };
+      });
+    });
+  }
+  function ownSum(L) { return L.reduce(function (a, l) { return a + (l ? l.v : 0); }, 0); }
+  function ownCount(L) { return L.filter(Boolean).length; }
+  function fresh(cls, mode) { var t = tabPicks(cls, mode); return { act: t.act, pas: t.pas, enh: [5, 5, 5, 5, 5, 5], rings: emptyRings(), own: emptyOwn(), mode: mode }; }
   function clean(cls, list, ap) {
     var seen = {};
     return (Array.isArray(list) ? list : []).filter(function (s) { var x = s && info(cls, s.n); if (!x || x.ap !== ap || seen[s.n]) return false; seen[s.n] = 1; return true; })
@@ -98,6 +116,7 @@
     }
     st.act = clean(cls, st.act, "A"); st.pas = [];               // passives are not planned here
     st.rings = [0, 1].map(function (ri) { var r = Array.isArray(st.rings[ri]) ? st.rings[ri] : []; return [0, 1, 2, 3].map(function (k) { var x = r[k]; return x === "*" || x === "" ? x : x && info(cls, x) && info(cls, x).ring ? x : x == null ? "*" : ""; }); });
+    st.own = cleanOwn(cls, st.own);
     return st;
   }
   function save(cls, st) { try { localStorage.setItem(KEY + cls, JSON.stringify(st)); } catch (e) { } }
@@ -125,10 +144,15 @@
     });
     var T = PARTS.map(function (p, i) { return 4 + (+st.enh[i] || 0); });
     var CH = PARTS.indexOf("Chalice"), SC = PARTS.indexOf("Scales");
-    var homeOf = S.map(function (s) { return HOME[s.home] ? PARTS.indexOf(s.home) : -1; });
+    // lines the cards already have: levels per skill, cards where the skill cannot be rolled again, lines and points used
+    var own = st.own || emptyOwn(), ownLv = S.map(function () { return 0; }), has = S.map(function () { return {}; });
+    var cnt0 = own.map(ownCount), sum0 = own.map(ownSum);
+    own.forEach(function (L, c) { L.forEach(function (l) { var i = l && l.n ? idx[l.n] : null; if (i != null) { ownLv[i] += l.v; has[i][c] = 1; } }); });
+    var twin = T[CH] === T[SC] && !has.some(function (h) { return h[CH] || h[SC]; });   // Chalice and Scales interchangeable
+    var homeOf = S.map(function (s, i) { var h = HOME[s.home] ? PARTS.indexOf(s.home) : -1; return h >= 0 && !has[i][h] ? h : -1; });
     var ringOk = S.map(function (s) { return [0, 1].map(function (r) { return s.ring && rings[r].auto > 0 && !rings[r].own[s.n]; }); });
-    var need = S.map(function (s, i) { return Math.max(0, s.tgt - s.cur - fixed[i]); });
-    var capOne = S.map(function (s, i) { return (homeOf[i] >= 0 ? 4 : 0) + 8 + (ringOk[i][0] ? 1 : 0) + (ringOk[i][1] ? 1 : 0); });
+    var need = S.map(function (s, i) { return Math.max(0, s.tgt - s.cur - fixed[i] - ownLv[i]); });
+    var capOne = S.map(function (s, i) { return (homeOf[i] >= 0 ? 4 : 0) + (has[i][CH] ? 0 : 4) + (has[i][SC] ? 0 : 4) + (ringOk[i][0] ? 1 : 0) + (ringOk[i][1] ? 1 : 0); });
     var GORD = ["Parchment", "Compass", "Bell", "Mirror"];
 
     // can every skill i get exactly dem[i]? returns the assignment or null
@@ -136,11 +160,11 @@
       if (budget == null) budget = 99;
       var J = [];
       for (var i = 0; i < n; i++) if (dem[i] > 0) J.push(i);
-      J.sort(function (a, b) { var ga = GORD.indexOf(S[a].home), gb = GORD.indexOf(S[b].home); ga = ga < 0 ? 9 : ga; gb = gb < 0 ? 9 : gb; return ga - gb || dem[b] - dem[a]; });
-      var cnt = [0, 0, 0, 0, 0, 0], sum = [0, 0, 0, 0, 0, 0], rc = [0, 0], fail = new Set(), pick = [];
+      J.sort(function (a, b) { var ga = GORD.indexOf(PARTS[homeOf[a]]), gb = GORD.indexOf(PARTS[homeOf[b]]); ga = ga < 0 ? 9 : ga; gb = gb < 0 ? 9 : gb; return ga - gb || dem[b] - dem[a]; });
+      var cnt = cnt0.slice(), sum = sum0.slice(), rc = [0, 0], fail = new Set(), pick = [];
       var ringLeft = []; for (var q = J.length; q >= 0; q--) ringLeft[q] = q < J.length && (ringOk[J[q]][0] || ringOk[J[q]][1]) || !!ringLeft[q + 1];
       // demand still open per home card and in total, for a quick capacity bound
-      function room(c) { return cnt[c] >= 4 ? 0 : Math.min(T[c] - sum[c], 4 * (4 - cnt[c])); }
+      function room(c) { return cnt[c] >= 4 ? 0 : Math.max(0, Math.min(T[c] - sum[c], 4 * (4 - cnt[c]))); }
       function bound(j) {                                   // quick "can the rest still fit?" check
         var uni = room(CH) + room(SC), uniLines = 8 - cnt[CH] - cnt[SC], rg = 0, sumD = [0, 0, 0, 0, 0, 0], exc = [0, 0, 0, 0, 0, 0], outA = 0, outP = 0, lines = 0;
         if (ringLeft[j]) rg = Math.min(rings[0].auto - rc[0] + rings[1].auto - rc[1], budget - rc[0] - rc[1]);
@@ -163,8 +187,8 @@
       function go(j) {
         if (j === J.length) return true;
         var i = J[j], d = dem[i], h = homeOf[i];
-        var u1 = cnt[CH] * 16 + sum[CH], u2 = cnt[SC] * 16 + sum[SC], same = T[CH] === T[SC] && u1 === u2;
-        if (T[CH] === T[SC] && u1 > u2) { var tu = u1; u1 = u2; u2 = tu; }   // Chalice and Scales are the same card then
+        var u1 = cnt[CH] * 16 + sum[CH], u2 = cnt[SC] * 16 + sum[SC], same = twin && u1 === u2;
+        if (twin && u1 > u2) { var tu = u1; u1 = u2; u2 = tu; }   // Chalice and Scales are the same card then
         var key = j + ":" + u1 + "," + u2 + (ringLeft[j] ? "," + rc[0] + "," + rc[1] : "") + (h >= 0 ? "," + cnt[h] + "," + sum[h] : "");
         if (fail.has(key)) return false;
         if (!bound(j)) { fail.add(key); return false; }
@@ -178,7 +202,7 @@
             rc[0] += r0; rc[1] += r1;
             for (var cv = Math.min(4, left); cv >= Math.max(0, left - 4); cv--) {
               var sv = left - cv;
-              if (same && sv > cv) continue;
+              if (same && sv > cv || cv && has[i][CH] || sv && has[i][SC]) continue;
               if (put(CH, cv)) {
                 if (put(SC, sv)) {
                   pick[i] = { h: hv, c: cv, s: sv, r: [r0, r1] };
@@ -211,7 +235,7 @@
     var rlo = 0, rhi = rings[0].auto + rings[1].auto, pick = feasible(dem, rhi) || [];
     while (rlo < rhi) { var rm = (rlo + rhi) >> 1, pr = feasible(dem, rm); if (pr) { rhi = rm; pick = pr; } else rlo = rm + 1; }
     var plan = {}, ringPlan = [[], []], got = S.map(function () { return 0; }), ringAuto = S.map(function () { return 0; });
-    PARTS.forEach(function (part, c) { plan[part] = { T: T[c], lines: [] }; });
+    PARTS.forEach(function (part, c) { plan[part] = { T: T[c], lines: [], own: own[c].filter(Boolean) }; });
     for (i = 0; i < n; i++) {
       var a = pick[i]; if (!a) continue;
       if (a.h) plan[S[i].home].lines.push([i, a.h]);
@@ -221,17 +245,17 @@
       got[i] = a.h + a.c + a.s; ringAuto[i] = a.r[0] + a.r[1];
     }
     var rows = S.map(function (s, i) {
-      var fin = s.cur + fixed[i] + ringAuto[i] + got[i];
-      return { n: s.n, ap: s.ap, cur: s.cur, tgt: s.tgt, ringFixed: fixed[i], ringAuto: ringAuto[i], arc: got[i], fin: fin, short: Math.max(0, s.tgt - fin), noCard: !s.home };
+      var arc = got[i] + ownLv[i], fin = s.cur + fixed[i] + ringAuto[i] + arc;
+      return { n: s.n, ap: s.ap, cur: s.cur, tgt: s.tgt, ringFixed: fixed[i], ringAuto: ringAuto[i], arc: arc, own: ownLv[i], fin: fin, short: Math.max(0, s.tgt - fin), noCard: !s.home };
     });
     return { S: S, plan: plan, ringPlan: ringPlan, rows: rows };
   }
 
-  /* line values for a card: target lines first, leftover points go to the free lines (1–4 each), then above the target */
+  /* line values for the open part of a card: target lines first, leftover points go to the free lines (1–4 each), then above the target */
   function cardLines(c) {
     var lines = c.lines.map(function (p) { return { i: p[0], v: p[1], over: 0 }; }), u = lines.reduce(function (a, l) { return a + l.v; }, 0);
-    var free = [], left = c.T - u;
-    for (var k = lines.length; k < 4; k++) { free.push(1); left--; }
+    var mine = c.own || [], free = [], left = c.T - u - ownSum(mine);
+    for (var k = lines.length + mine.length; k < 4; k++) { free.push(1); left--; }
     for (k = 0; k < free.length && left > 0; k++) { var add = Math.min(3, left); free[k] += add; left -= add; }
     for (k = 0; k < lines.length && left > 0; k++) { var ad = Math.min(4 - lines[k].v, left); lines[k].over = ad; left -= ad; }
     return { lines: lines, free: free };
@@ -269,9 +293,33 @@
       : '<div class="acx-full sub">Eight ' + what + " skills picked. Remove one to add another.</div>";
   }
 
+  /* step 3: enhancement and the lines each card already has */
+  function ownNote(L, T) {
+    var u = ownSum(L), open = 4 - ownCount(L), left = T - u;
+    if (open === 4) return { t: "Open: the calculator plans all 4 lines" };
+    if (left < open) return { bad: 1, t: u + " points entered" + (open ? ", " + open + " open line" + (open > 1 ? "s need" : " needs") + " 1 each" : "") + ", but the card has " + T + ". Check values or enhancement." };
+    if (open && left > 4 * open) return { bad: 1, t: left + " points left, but " + open + " open line" + (open > 1 ? "s hold " : " holds ") + 4 * open + " at most. Check values or enhancement." };
+    if (!open && left) return { bad: 1, t: "Only " + u + " of " + T + " points entered. Check values or enhancement." };
+    return { t: open ? open + " open line" + (open > 1 ? "s" : "") + ", " + left + " points left to roll" : "Complete, nothing to roll" };
+  }
+  function ownHtml(cls, st) {
+    var A = window.AION_ARCMETA, K = A && A.classes[cls];
+    return PARTS.map(function (part, c) {
+      var L = st.own[c], T = 4 + (+st.enh[c] || 0), art = K && K.cards[c], note = ownNote(L, T);
+      return '<div class="acx-ring acx-own"><div class="acx-rh"><span class="acx-ric">' + (art ? '<img alt="" loading="lazy" src="' + base() + esc(art[1]) + '" onerror="this.remove()">' : "") + "</span><b>" + part + "</b>" +
+        '<select data-acx-enh="' + c + '" aria-label="' + part + ' enhancement">' + [5, 4, 3, 2, 1, 0].map(function (e) { return '<option value="' + e + '"' + (+st.enh[c] === e ? " selected" : "") + ">+" + e + " · " + (4 + e) + " pts</option>"; }).join("") + "</select></div>" +
+        L.map(function (l, k) {
+          var key = c + "|" + k, what = part + " line " + (k + 1);
+          var lab = !l ? '<span class="acx-ic auto">' + ico("spark") + "</span><span>Open</span>" : l.n ? icon(cls, l.n) + "<span>" + esc(l.n) + "</span>" : '<span class="acx-ic none"></span><span>Other skill</span>';
+          return '<div class="acx-ol"><button type="button" class="acx-slot' + (!l ? " auto" : l.n ? " set" : "") + '" data-acx-own="' + key + '" aria-haspopup="listbox" title="' + what + (l && l.n ? ": " + esc(l.n) : "") + '">' + lab + "</button>" +
+            (l ? '<select data-acx-ownv="' + key + '" aria-label="' + what + ' value">' + [1, 2, 3, 4].map(function (v) { return '<option value="' + v + '"' + (l.v === v ? " selected" : "") + ">+" + v + "</option>"; }).join("") + "</select>" : "") + "</div>";
+        }).join("") + '<p class="acx-onote' + (note.bad ? " bad" : "") + '">' + note.t + "</p></div>";
+    }).join("");
+  }
+
   function render(o) {
     var cls = o.cls, P = pool(cls), name = o.className || "", mode = o.mode || "pve";
-    var head = '<div class="sec-head"><h2>Arcana calculator</h2><p>Pick up to eight active skills with the level you want, say what your two rings already have, and the calculator lays out the skill lines for all six Arcana cards.</p></div>';
+    var head = '<div class="sec-head"><h2>Arcana calculator</h2><p>Pick up to eight active skills with the level you want, enter what your rings and Arcana cards already have, and the calculator lays out the skill lines for all six Arcana cards.</p></div>';
     if (!P) return head + '<div class="note">No Arcana skill pool for this class yet.</div>';
     var st = load(cls, mode);
     var rings = st.rings.map(function (r, ri) {
@@ -281,10 +329,6 @@
           return '<button type="button" class="acx-slot' + (x === "*" ? " auto" : x ? " set" : "") + '" data-acx-ring="' + ri + "|" + k + '" aria-haspopup="listbox">' + lab + '<span class="acx-plus mono">' + (x ? "+1" : "") + "</span></button>";
         }).join("") + "</div>";
     }).join("");
-    var enh = PARTS.map(function (p, i) {
-      return '<label class="acx-enh"><span>' + p + '</span><select data-acx-enh="' + i + '">' + [5, 4, 3, 2, 1, 0].map(function (e) { return '<option value="' + e + '"' + (+st.enh[i] === e ? " selected" : "") + ">+" + e + " · " + (4 + e) + " pts</option>"; }).join("") + "</select></label>";
-    }).join("");
-    var allMax = st.enh.every(function (e) { return +e === 5; });
     return head + '<div class="acx" id="acx">' +
       '<div class="acx-in">' +
       '<div class="acx-tools"><button type="button" class="acx-ghost" data-acx-tab="1" title="Skills tab order and target levels (' + modeName(mode) + ')">' + ico("reset") + "Skills tab priority · " + esc(name) + " " + modeName(mode) + '</button><button type="button" class="acx-ghost" data-acx-meta="1">' + ico("spark") + "Top-player skills" + '</button><button type="button" class="acx-ghost" data-acx-clear="1">' + ico("x") + "Clear all</button></div>" +
@@ -292,8 +336,8 @@
       '<div class="acx-rows">' + rowsHtml(cls, st, "a") + "</div>" + addHtml(st, "a") + "</section>" +
       '<section class="acx-step"><header><span class="acx-n">2</span><div><h3>Rings</h3><p class="sub">Each ring line gives +1 to an active skill. Set the lines your rings already have, leave <b>Auto</b> where you still can choose (the calculator fills from the Arcana cards first and uses an Auto line only where the cards cannot reach a target), or <b>Other / empty</b> for lines that do nothing for these skills.</p></div></header>' +
       '<div class="acx-rings">' + rings + "</div></section>" +
-      '<section class="acx-step"><header><span class="acx-n">3</span><div><h3>Arcana cards</h3><p class="sub">Points per card = 4 + enhancement on Unique cards (+5 = 9). Legend cards have one point less (+4 Legend = 7): pick the entry with the same points. Max +4 per line, 4 different skills per card.</p></div></header>' +
-      '<details class="acx-enhs"' + (allMax ? "" : " open") + "><summary>" + (allMax ? "All six cards at +5 (9 points each)" : "Card enhancement") + ico("chev") + '</summary><div class="acx-enhg">' + enh + "</div></details></section>" +
+      '<section class="acx-step"><header><span class="acx-n">3</span><div><h3>Your Arcana cards</h3><p class="sub">Enter the skill lines a card already has, with their values. They stay as they are, and the calculator plans only the lines left on <b>Open</b>. Pick <b>Other skill</b> for a line you do not care about: it still uses its points. Points per card = 4 + enhancement on Unique cards (+5 = 9). Legend cards have one point less (+4 Legend = 7): pick the entry with the same points.</p></div></header>' +
+      '<div class="acx-rings" id="acx-own">' + ownHtml(cls, st) + '</div><div class="acx-tools"><button type="button" class="acx-ghost sm" data-acx-ownclear="1">' + ico("reset") + "Set all card lines to Open</button></div></section>" +
       "</div>" +
       '<div class="acx-out" id="acx-out" aria-live="polite"></div>' +
       '<div class="acx-pop" id="acx-pop" hidden></div></div>';
@@ -303,14 +347,15 @@
     if (!st.act.length && !st.pas.length) return '<div class="acx-empty">' + ico("spark") + "<b>Add a skill to start</b><span>Pick up to eight active skills on the left and set a target level.</span></div>";
     var R = solve(cls, st), A = window.AION_ARCMETA, K = A && A.classes[cls];
     var short = R.rows.reduce(function (a, r) { return a + r.short; }, 0), hit = R.rows.filter(function (r) { return !r.short; }).length;
-    var banner = short ? '<div class="acx-ban bad">' + ico("warn") + "<div><b>" + short + " level" + (short === 1 ? "" : "s") + " short</b><span>" + hit + " of " + R.rows.length + " targets reached. Lower a target, enhance a card or free a ring line.</span></div></div>"
-      : '<div class="acx-ban ok">' + ico("check") + "<div><b>All " + R.rows.length + " targets reached</b><span>Roll the lines below. Free lines can be any skill.</span></div></div>";
+    var mine = st.own.some(ownCount), toRoll = R.ringPlan.some(function (r) { return r.length; }) || PARTS.some(function (p) { return R.plan[p].lines.length; });
+    var banner = short ? '<div class="acx-ban bad">' + ico("warn") + "<div><b>" + short + " level" + (short === 1 ? "" : "s") + " short</b><span>" + hit + " of " + R.rows.length + " targets reached. Lower a target, enhance a card or free a " + (mine ? "card or ring" : "ring") + " line.</span></div></div>"
+      : '<div class="acx-ban ok">' + ico("check") + "<div><b>All " + R.rows.length + " targets reached</b><span>" + (toRoll ? "Roll the lines below. Free lines can be any skill." : "Your cards and rings already cover them, nothing left to roll.") + "</span></div></div>";
     var maxv = Math.max.apply(null, R.rows.map(function (r) { return Math.max(r.tgt, r.fin); })) || 1;
     var bar = function (r) {
       var pc = function (v) { return (100 * v / maxv).toFixed(2) + "%"; }, rg = r.ringFixed + r.ringAuto;
       var parts = [];
       if (rg) parts.push('<span class="r">+' + rg + " ring" + (r.ringAuto ? " (" + r.ringAuto + " auto)" : "") + "</span>");
-      if (r.arc) parts.push('<span class="a">+' + r.arc + " Arcana</span>");
+      if (r.arc) parts.push('<span class="a">+' + r.arc + " Arcana" + (r.own ? " (" + r.own + " yours)" : "") + "</span>");
       return '<div class="acx-res' + (r.short ? " short" : "") + '">' + icon(cls, r.n, "sm") + '<div class="acx-rb"><div class="acx-rt"><b>' + esc(r.n) + "</b><span class=\"mono\">" + r.fin + " / " + r.tgt + (r.short ? ' <em>−' + r.short + "</em>" : " ✓") + "</span></div>" +
         '<div class="acx-bar" title="Now ' + r.cur + ", rings +" + rg + ", Arcana +" + r.arc + '"><i class="c" style="width:' + pc(r.cur) + '"></i><i class="r" style="width:' + pc(rg) + '"></i><i class="a" style="width:' + pc(r.arc) + '"></i><b class="t" style="left:' + pc(r.tgt) + '"></b></div>' +
         '<div class="acx-leg"><span class="c">' + r.cur + " now</span>" + parts.join("") + (r.noCard ? '<span class="x">only Chalice / Scales</span>' : "") + "</div></div></div>";
@@ -318,14 +363,16 @@
     var bars = R.rows.map(bar).join("");
     var cards = PARTS.map(function (part) {
       var c = R.plan[part], L = cardLines(c), art = K && K.cards[PARTS.indexOf(part)];
-      var best = (K && K.best && K.best[part] || []).map(function (b) { return b[0]; }).filter(function (nm) { return !R.S.some(function (s) { return s.n === nm; }); });
-      var lines = L.lines.map(function (l) {
+      var best = (K && K.best && K.best[part] || []).map(function (b) { return b[0]; }).filter(function (nm) { return !R.S.some(function (s) { return s.n === nm; }) && !c.own.some(function (l) { return l.n === nm; }); });
+      var lines = c.own.map(function (l) {
+        return '<li class="o">' + (l.n ? icon(cls, l.n, "xs") : '<span class="acx-ic xs none"></span>') + "<span>" + (esc(l.n) || "Other skill") + '</span><b class="mono">+' + l.v + "</b><i>yours</i></li>";
+      }).join("") + L.lines.map(function (l) {
         return '<li class="t">' + icon(cls, R.S[l.i].n, "xs") + "<span>" + esc(R.S[l.i].n) + '</span><b class="mono">+' + (l.v + l.over) + "</b>" + (l.over ? '<i title="above the target">+' + l.over + " spare</i>" : "") + "</li>";
       }).join("") + L.free.map(function (v, k) {
         var sug = best[k];
         return '<li class="f"><span class="acx-ic xs free"></span><span>Free line' + (sug ? ' <i>e.g. ' + esc(sug) + "</i>" : "") + '</span><b class="mono">+' + v + "</b></li>";
       }).join("");
-      return '<article class="acx-card' + (c.lines.length ? "" : " idle") + '"><div class="acx-art">' + (art ? '<img alt="" loading="lazy" src="' + base() + esc(art[1]) + '" onerror="this.remove()">' : "") + '</div><div class="acx-cb"><div class="acx-ch"><b>' + part + '</b><span class="mono">+' + (c.T - 4) + " · " + c.T + " pts</span></div><ul>" + lines + "</ul></div></article>";
+      return '<article class="acx-card' + (c.lines.length || c.own.length ? "" : " idle") + '"><div class="acx-art">' + (art ? '<img alt="" loading="lazy" src="' + base() + esc(art[1]) + '" onerror="this.remove()">' : "") + '</div><div class="acx-cb"><div class="acx-ch"><b>' + part + '</b><span class="mono">+' + (c.T - 4) + " · " + c.T + " pts</span></div><ul>" + lines + "</ul></div></article>";
     }).join("");
     var rings = st.rings.map(function (r, ri) {
       var auto = R.ringPlan[ri].slice();
@@ -339,14 +386,14 @@
     return banner + '<div class="acx-box"><h3>Skill levels</h3><div class="acx-key"><span class="c">Now</span><span class="r">Rings</span><span class="a">Arcana</span><span class="t">Target</span></div>' + bars + "</div>" +
       '<div class="acx-box"><div class="acx-bh"><h3>Lines to roll</h3><button type="button" class="acx-ghost sm" data-acx-copy="1">' + ico("copy") + "Copy as text</button></div>" +
       '<div class="acx-cards">' + cards + rings + "</div>" +
-      '<p class="sub">A gold line is needed for a target. “Spare” points sit above the target because a card must spend all its points. Free lines can be any skill; the example is a line top players like on that card.</p></div>';
+      '<p class="sub">A gold line is needed for a target. Lines marked “yours” are the ones you entered. “Spare” points sit above the target because a card must spend all its points. Free lines can be any skill; the example is a line top players like on that card.</p></div>';
   }
 
   function planText(cls, st) {
     var R = solve(cls, st), t = ["Arcana plan (aion2builds)"];
     PARTS.forEach(function (part) {
       var c = R.plan[part], L = cardLines(c);
-      t.push(part + " +" + (c.T - 4) + ": " + L.lines.map(function (l) { return R.S[l.i].n + " +" + (l.v + l.over); }).concat(L.free.map(function (v) { return "free +" + v; })).join(", "));
+      t.push(part + " +" + (c.T - 4) + ": " + c.own.map(function (l) { return (l.n || "other skill") + " +" + l.v + " (have)"; }).concat(L.lines.map(function (l) { return R.S[l.i].n + " +" + (l.v + l.over); }), L.free.map(function (v) { return "free +" + v; })).join(", "));
     });
     st.rings.forEach(function (r, ri) { var a = R.ringPlan[ri].slice(); t.push("Ring " + (ri + 1) + ": " + r.map(function (x) { return x === "*" ? (a.shift() || "free") + " +1" : x ? x + " +1" : "other"; }).join(", ")); });
     t.push(""); R.rows.forEach(function (r) { t.push(r.n + ": " + r.fin + " / " + r.tgt + (r.short ? " (" + r.short + " short)" : " ok")); });
@@ -374,6 +421,22 @@
       opt("", "Other / empty", "a skill you did not pick, or no line", '<span class="acx-ic sm none"></span>') + (sk ? '<div class="acx-pg">Your active skills</div>' + sk : "") + "</div>";
   }
 
+  function popOwn(cls, st, c, k) {
+    var L = st.own[c], cur = L[k], part = PARTS[c], used = {}; L.forEach(function (l, j) { if (j !== k && l && l.n) used[l.n] = 1; });
+    var opt = function (val, on, lab, sub, ic, dis) { return '<button type="button" role="option" class="acx-opt' + (on ? " on" : "") + '" data-acx-set="' + esc(val) + '"' + (dis ? " disabled" : "") + ">" + ic + '<span class="acx-on"><b>' + lab + "</b><span>" + sub + "</span></span></button>"; };
+    var planned = {}; st.act.forEach(function (s) { planned[s.n] = 1; });
+    var can = pool(cls).skills.filter(function (s) { return rolls({ home: s[3] }, part); });
+    var grp = function (title, list) {
+      return list.length ? '<div class="acx-pg">' + title + "</div>" + list.map(function (s) { return opt(s[0], cur && cur.n === s[0], esc(s[0]), used[s[0]] ? "already on this card" : s[1] === "A" ? "Active" : "Passive", icon(cls, s[0], "sm"), used[s[0]]); }).join("") : "";
+    };
+    return '<input class="acx-q" type="search" placeholder="Search skill…" aria-label="Search skill"><div class="acx-pl" role="listbox">' +
+      opt("*", !cur, "Open", "the calculator plans this line", '<span class="acx-ic sm auto">' + ico("spark") + "</span>") +
+      opt("", cur && !cur.n, "Other skill", "takes points, counts for no target", '<span class="acx-ic sm none"></span>') +
+      grp("Your picked skills", can.filter(function (s) { return planned[s[0]]; })) +
+      grp("Other active skills", can.filter(function (s) { return s[1] === "A" && !planned[s[0]]; })) +
+      grp("Passive skills", can.filter(function (s) { return s[1] === "P"; })) + "</div>";
+  }
+
   /* ---------- events ---------- */
   function bind(el, o) {
     var cls = o.cls, mode = o.mode || "pve"; if (!el || !pool(cls)) return;
@@ -384,6 +447,10 @@
     function rerender() { o.rerender(); }
     function commit(s, full) { save(cls, s); if (full) rerender(); else { clearTimeout(t); t = setTimeout(upd, 120); } }
     function ringsDrop(s, name) { s.rings.forEach(function (r) { r.forEach(function (x, k) { if (x === name) r[k] = "*"; }); }); }
+    function cards(s, focus) {                               // redraw step 3 only and keep the focus
+      root.querySelector("#acx-own").innerHTML = ownHtml(cls, s); commit(s);
+      var f = focus && root.querySelector(focus); if (f) f.focus();
+    }
     function row(s, key) { var v = key.split("|"); return s[grpKey(v[1])][+v[2]]; }   // "cur|a|3"
     upd();
 
@@ -404,8 +471,17 @@
       var s = st(), d = b.dataset, v, L;
       if (d.acxPick != null) { v = d.acxPick.split("|"); openPop(b, popSkills(cls, s, v[0], v[1]), "skill|" + d.acxPick); }
       else if (d.acxRing != null) { v = d.acxRing.split("|"); openPop(b, popRing(cls, s, +v[0], +v[1]), "ring|" + d.acxRing); }
+      else if (d.acxOwn != null) { v = d.acxOwn.split("|"); openPop(b, popOwn(cls, s, +v[0], +v[1]), "own|" + d.acxOwn); }
+      else if (d.acxOwnclear) { s.own = emptyOwn(); cards(s); }
       else if (d.acxSet != null) {
         var kind = pop.dataset.kind.split("|");
+        if (kind[0] === "own") {
+          var c = +kind[1], k = +kind[2], OL = s.own[c], was = OL[k];
+          OL[k] = null;                                      // a new line starts at +1, the last one takes the points that are left
+          if (d.acxSet !== "*") OL[k] = { n: d.acxSet, v: was ? was.v : ownCount(OL) === 3 ? Math.max(1, Math.min(4, 4 + +s.enh[c] - ownSum(OL))) : 1 };
+          closePop(); cards(s, OL[k] ? '[data-acx-ownv="' + c + "|" + k + '"]' : '[data-acx-own="' + c + "|" + k + '"]');
+          return;
+        }
         if (kind[0] === "skill") {
           L = s[grpKey(kind[1])];
           if (kind[2] === "new") L.push(kind[1] === "a" ? { n: d.acxSet, cur: CUR_A, tgt: 20 } : { n: d.acxSet, cur: CUR_P, tgt: 15 });
@@ -418,7 +494,7 @@
       else if (d.acxDel != null) { v = d.acxDel.split("|"); var gone = s[grpKey(v[0])].splice(+v[1], 1)[0]; ringsDrop(s, gone.n); commit(s, true); }
       else if (d.acxTab) { var f = tabPicks(cls, mode); s.act = f.act; s.pas = f.pas; s.rings = s.rings.map(function (r) { return r.map(function (x) { return x && x !== "*" && !f.act.some(function (a) { return a.n === x; }) ? "" : x; }); }); commit(s, true); }
       else if (d.acxMeta) { var m = metaPicks(cls); s.act = m.act; s.pas = m.pas; s.rings = emptyRings(); commit(s, true); }
-      else if (d.acxClear) { s.act = []; s.pas = []; s.rings = emptyRings(); s.enh = [5, 5, 5, 5, 5, 5]; commit(s, true); }
+      else if (d.acxClear) { s.act = []; s.pas = []; s.rings = emptyRings(); s.enh = [5, 5, 5, 5, 5, 5]; s.own = emptyOwn(); commit(s, true); }
       else if (d.acxCopy) {
         var txt = planText(cls, s), done = function () { b.classList.add("done"); b.lastChild.textContent = "Copied"; setTimeout(function () { b.classList.remove("done"); b.lastChild.textContent = "Copy as text"; }, 1600); };
         if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, function () { window.prompt("Copy the plan:", txt); });
@@ -436,7 +512,8 @@
     root.addEventListener("change", function (e) {
       var d = e.target.dataset;
       if (d.acxIn) { var v = d.acxIn.split("|"), s = st(), r = row(s, d.acxIn); e.target.value = r[v[0]] = clampLv(e.target.value); commit(s); }
-      else if (d.acxEnh != null) { var s2 = st(); s2.enh[+d.acxEnh] = +e.target.value; commit(s2); }
+      else if (d.acxEnh != null) { var s2 = st(); s2.enh[+d.acxEnh] = +e.target.value; cards(s2, '[data-acx-enh="' + d.acxEnh + '"]'); }
+      else if (d.acxOwnv != null) { var s3 = st(), w = d.acxOwnv.split("|"), l = s3.own[+w[0]][+w[1]]; if (l) l.v = +e.target.value; cards(s3, '[data-acx-ownv="' + d.acxOwnv + '"]'); }
     });
     root.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !pop.hidden) { var f = popFor; closePop(); if (f) f.focus(); }
