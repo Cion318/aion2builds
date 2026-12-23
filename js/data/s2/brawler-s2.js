@@ -63,7 +63,7 @@
     arcana: {
       pve: { title: "4× Punishing Overture + 2× Primal Vigor", cards: [["Chalice", "Punishing Overture", "Ascending Blow, Exploding Fist"], ["Parchment", "Punishing Overture", "Ground Smash, Sweeping Kick"], ["Compass", "Punishing Overture", "Rampage, Typhoon Flurry"], ["Bell", "Punishing Overture", "Rampage Boost, Massive Rage"], ["Mirror", "Primal Vigor", "Impact Hit, Impact Blow"], ["Scales (new)", "Primal Vigor", "Exploding Fist, Ascending Blow"]], why: "New character: no Season 1 cards to keep, so build the 4-piece first. Ascending Blow and Exploding Fist are the lines to stack." },
       pvp: { title: "4× Protected Soul + 2× Indomitable Dedication", cards: [["Chalice", "Protected Soul", "Ascending Blow, Defiance"], ["Parchment", "Protected Soul", "Exploding Fist, Shoulder Tackle"], ["Compass", "Protected Soul", "Sweeping Kick, Ground Smash"], ["Bell", "Protected Soul", "Hold the Line, Revitalization Contract"], ["Mirror", "Indomitable Dedication", "Lightweight, Dominance"], ["Scales (new)", "Indomitable Dedication", "Defiance, Ascending Blow"]], why: "Melee divers need Status Effect Resist to finish the combo." },
-      godStats: "God stats like the Gladiator (Double Chance, Combat Speed, Attack, Accuracy). Global values of the new cards are not published yet."
+      godStats: "God stats like the Gladiator (Double Chance, Combat Speed, Attack, Accuracy). The Global values per card are in the table at the bottom of this tab."
     },
     gear: {
       rows: [
