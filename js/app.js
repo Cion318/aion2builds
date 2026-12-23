@@ -178,11 +178,25 @@
       return '<article class="arc"><div class="ar-art"><span class="ar-slot">' + part + '</span><img alt="" loading="lazy" src="' + A.iconBase + c[1] + '" onerror="this.remove()"><span class="ar-u">Unique</span></div>' +
         '<div class="ar-b"><h3>' + c[2] + '</h3><span class="ar-set">' + set + " set · " + c[3] + "% of top players</span>" +
         (best.length ? '<div class="ar-st"><span class="ar-d">' + stars + '</span><span>best ' + best.length + " skill lines</span></div>" + rows : "") +
-        (c[5] ? '<p class="ar-also" title="' + c[5] + '">Also played: ' + c[5] + " (" + c[6] + "%)</p>" : "") + "</div></article>";
+        (c[5] ? '<p class="ar-also" title="' + c[5] + '">Also played: ' + c[5].replace(/^\S+ of /, "") + " (" + c[6] + "%)</p>" : "") + "</div></article>";
     }).join("");
     return head("Arcana cards of the top players", "Most used card per slot among the strongest " + C().name + "s on EU, with the four skill lines they roll most (share of players).") +
       '<div class="tags">' + dataTags(A, hasBest ? "KR top players by item level" : "card usage only, no skill-line data yet") + refreshTag() + "</div>" +
       '<div class="arcs">' + cards + "</div>";
+  }
+  /* Every Arcana set with the god stat of each card at Unique +5 (same for all classes). */
+  function arcGods(R) {
+    var rows = R.godCards.map(function (g) {
+      return [g[0] + '<span class="s">' + g[1] + "</span>"].concat(g[2].map(function (c) {
+        if (!c) return '<span class="s">no card</span>';
+        var out = ""; for (var i = 0; i < c.length; i += 2) out += "<div><b>" + c[i] + " +" + c[i + 1] + '</b><span class="s">' + R.godEffects[c[i]] + "</span></div>";
+        return out;
+      }));
+    });
+    return head("Available sets and god stats", "All five sets on Global and the god stat of each card. The god stat is not random: it is fixed by set and card. Values are the total on a fully upgraded card (Unique +5).") +
+      '<div class="tags"><span class="tag ok">NCSoft character info · ' + R.godDate + "</span></div>" +
+      '<div class="arc-gods">' + table(["Set"].concat(R.godParts), rows, 900) + "</div>" +
+      '<p class="sub">Season 2 cards start at +20 and gain +2 per enhancement level, Season 1 cards gain +1. Scales start at +10 on both god stats and gain +1 each. The small text is the main effect of the god stat.</p>';
   }
   function arcana(m) {
     var S = window.AION_S2, X = X2(), ar = pick(X.arcana, m);
@@ -194,7 +208,7 @@
         '<div class="card"><h3>God stats</h3><p class="sub">' + (X.arcana.godStats || "") + "</p></div>") + "</div>" +
       head("Set bonuses") + '<div class="tags"><span class="tag ok">set values official (Global)</span></div>' +
       table(["Set", "2 cards", "4 cards", "Use"], S.arcana.sets, 760).replace(/<td>/g, "<td style='white-space:normal'>") +
-      '<div class="grid wide"><div class="card"><h3>Getting and fixing the cards</h3>' + ul(S.arcana.rules) + '</div><div class="note warn" style="align-self:start"><b>KR ≠ Global.</b> ' + S.arcana.krNote + "</div></div>" ;
+      '<div class="grid wide"><div class="card"><h3>Getting and fixing the cards</h3>' + ul(S.arcana.rules) + '</div><div class="note warn" style="align-self:start"><b>KR ≠ Global.</b> ' + S.arcana.krNote + "</div></div>" + arcGods(S.arcana);
   }
 
 

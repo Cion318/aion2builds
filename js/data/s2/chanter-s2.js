@@ -77,7 +77,7 @@
     arcana: {
       pve: { title: "4× Punishing Overture + 2× Primal Vigor", cards: [["Compass", "Punishing Overture", "Dark Crush, Spinning Strike"], ["Bell", "Punishing Overture", "Wind’s Promise, Attack Preparation"], ["Mirror", "Punishing Overture", "Impact Hit, Raging Spell"], ["Scales (new)", "Punishing Overture", "Incandescent Blow, Onslaught"], ["Chalice", "keep Primal Vigor", "Dark Crush"], ["Parchment", "keep Primal Vigor", "Spinning Strike, Impactful Crush"]], why: "Dark Crush and Wind’s Promise gained 20 % each." },
       pvp: { title: "4× Protected Soul + 2× Indomitable Dedication", cards: [["Chalice", "Protected Soul", "Recuperation, Defiance"], ["Parchment", "Protected Soul", "Impactful Crush, Dark Crush"], ["Compass", "Protected Soul", "Spinning Strike, Rushing Smash"], ["Bell", "Protected Soul", "Survival Willpower, Crossguard"], ["Mirror", "Indomitable Dedication", "Protection Circle, Earth’s Promise"], ["Scales (new)", "Indomitable Dedication", "Defiance, Recuperation"]], why: "Support survives to keep the heal cut and the group up." },
-      godStats: "God stats as before. Global values of the new cards are not published yet."
+      godStats: "God stats as before. The Global values per card are in the table at the bottom of this tab."
     },
     sixth: { pve: "Critical Hit", pvp: "Damage Tolerance" },
     gearStats: ["Damage Boost and Critical Hit first (Undefeated Mantra gives half as much now)", "Accuracy to the cap", "Combat Speed (party Power of the Storm is down to 10 %)", "Heal Boost only for a healing setup"],

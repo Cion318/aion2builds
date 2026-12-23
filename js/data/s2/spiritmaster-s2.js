@@ -75,7 +75,7 @@
     arcana: {
       pve: { title: "4× Punishing Overture + 2× Primal Vigor", cards: [["Compass", "Punishing Overture", "Elemental Fusion, Dimensional Control"], ["Bell", "Punishing Overture", "Spirit’s Descent, Element Unification"], ["Mirror", "Punishing Overture", "Spirit Strike, Mental Focus"], ["Scales (new)", "Punishing Overture", "Combustion, Cold Shock"], ["Chalice", "keep Primal Vigor", "Elemental Fusion"], ["Parchment", "keep Primal Vigor", "Fire Spirit, Combustion"]], why: "Spirit’s Descent is the new core passive: it carries the All Element boost and doubles Fusion." },
       pvp: { title: "4× Protected Soul + 2× Indomitable Dedication", cards: [["Chalice", "Protected Soul", "Cold Shock, Jointstrike: Curse"], ["Parchment", "Protected Soul", "Combustion, Soul’s Cry"], ["Compass", "Protected Soul", "Dimensional Control, Defiance"], ["Bell", "Protected Soul", "Spirit Protection, Revitalization Contract"], ["Mirror", "Indomitable Dedication", "Spirit Protection, Mental Focus"], ["Scales (new)", "Indomitable Dedication", "Defiance, Cold Shock"]], why: "Status Effect Resist keeps the caster alive; the spirits do the rest." },
-      godStats: "God stats as before (Accuracy, Critical Hit, Combat Speed). Global values of the new cards are not published yet."
+      godStats: "God stats as before (Accuracy, Critical Hit, Combat Speed). The Global values per card are in the table at the bottom of this tab."
     },
     sixth: { pve: "All Element Damage Boost or Critical Hit", pvp: "Damage Tolerance" },
     gearStats: ["Damage Boost and Critical Hit first", "All Element Damage Boost (Spirit’s Descent and elemental skills)", "Accuracy to the cap (Dimensional Control specialty 3 gives +300)", "Cooldown Reduction for Ancient Spirit"],

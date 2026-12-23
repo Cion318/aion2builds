@@ -83,7 +83,7 @@
     arcana: {
       pve: { title: "4× Punishing Overture + 2× Primal Vigor", cards: [["Compass", "Punishing Overture", "Condemnation, Chain of Torment"], ["Bell", "Punishing Overture", "Empyrean Lords’ Grace, Earth’s Grace"], ["Mirror", "Punishing Overture", "Radiant Benediction, Prayer of Concentration"], ["Scales (new)", "Punishing Overture", "Divine Aura, Judgment Thunder"], ["Chalice", "keep Primal Vigor", "Condemnation"], ["Parchment", "keep Primal Vigor", "Earth’s Retribution, Debilitating Mark"]], why: "Condemnation +50 % and Empyrean Lords’ Grace +50 % are the biggest gains." },
       pvp: { title: "4× Protected Soul + 2× Indomitable Dedication", cards: [["Chalice", "Protected Soul", "Radiant Recovery, Healing Light"], ["Parchment", "Protected Soul", "Debilitating Mark, Chain of Torment"], ["Compass", "Protected Soul", "Defiance, Condemnation"], ["Bell", "Protected Soul", "Immortal Veil, Survival Willpower"], ["Mirror", "Indomitable Dedication", "Heal Block, Warm Benediction"], ["Scales (new)", "Indomitable Dedication", "Defiance, Radiant Recovery"]], why: "Heal Block got stronger (52 % + 26 % absorb)." },
-      godStats: "God stats as before. Global values of the new cards are not published yet."
+      godStats: "God stats as before. The Global values per card are in the table at the bottom of this tab."
     },
     sixth: { pve: "Critical Hit or Earth / Wind Element Boost", pvp: "Damage Tolerance" },
     gearStats: ["Damage Boost and Critical Hit first", "Accuracy to the cap", "Heal Boost only as the only healer (Healing Enhancement dropped to 15.4 %)", "Earth and Wind Element Boost lines for Noble Aura and Empyrean Lords’ Grace"],

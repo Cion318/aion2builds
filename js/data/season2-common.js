@@ -61,10 +61,22 @@ window.AION_S2 = {
       ["Primal Vigor (Season 1)", "+60 PvE Attack at HP ≥ 70 %", "+150 PvE Attack at HP ≥ 70 %", "keep as the 2-piece until new cards are rolled"],
       ["Magic Armor (Season 1)", "Restores 1,500 MP at MP ≤ 20 % (30 s)", "+1,000 PvE Defense at MP ≥ 50 %", "–"]
     ],
+    // God stat per set and card, total on a Unique +5 card (base + enhancement). Read 23 Dec 2026 from the cards of the EU top 24 per class
+    // (NCSoft character info, 1,268 cards): every copy of a card has the same god stat. Vigor and Magic have no Scales card.
+    godDate: "23 Dec 2026",
+    godParts: ["Chalice", "Parchment", "Compass", "Bell", "Mirror", "Scales"],
+    godEffects: { Time: "Combat Speed", Space: "Movement Speed", Life: "HP", Destiny: "MP", Freedom: "Accuracy", Death: "Critical Hit", Justice: "Defense", Destruction: "Attack", Illusion: "Cooldown Reduction", Wisdom: "Double Chance" },
+    godCards: [
+      ["Punishment", "Punishing Overture · Season 2", [["Space", 30], ["Destiny", 30], ["Death", 30], ["Destruction", 30], ["Wisdom", 30], ["Destruction", 15, "Destiny", 15]]],
+      ["Protection", "Protected Soul · Season 2", [["Time", 30], ["Life", 30], ["Freedom", 30], ["Justice", 30], ["Illusion", 30], ["Justice", 15, "Life", 15]]],
+      ["Indomitability", "Indomitable Dedication · Season 2", [["Time", 30], ["Destiny", 30], ["Freedom", 30], ["Justice", 30], ["Wisdom", 30], ["Life", 15, "Destruction", 15]]],
+      ["Vigor", "Primal Vigor · Season 1", [["Time", 25], ["Life", 25], ["Freedom", 25], ["Justice", 25], ["Illusion", 25], null]],
+      ["Magic", "Magic Armor · Season 1", [["Space", 25], ["Destiny", 25], ["Death", 25], ["Destruction", 25], ["Wisdom", 25], null]]
+    ],
     rules: [
       "Source: the new Transcendence dungeon Submerged Life Temple (Stage 1 needs 180k Combat Power, Stage 2 210k, Stage 3 240k). Drop rates rise with the stage.",
       "Transmute with up to 4 filters: 1 filter 10 Mysterious Crystals + 2 M Kina, 2 filters 30 + 5 M, 3 filters 50 + 8 M, 4 filters 70 + 11 M.",
-      "New: skill redistribution on fully enhanced +5 cards, 2 Mysterious Crystals + 100,000 Kina per skill line. Roll the god stat and set first, fix the skill lines afterwards.",
+      "New: skill redistribution on fully enhanced +5 cards, 2 Mysterious Crystals + 100,000 Kina per skill line. The god stat is fixed by set and card, so pick the set first and fix the skill lines afterwards.",
       "The new cards need twice the XP to level but also give twice the extraction points and XP when fed.",
       "Transcendence now has a guaranteed reward (Substance Change Voucher: Submerged Life Temple → Ancient Treasure Selection Chest) and a 1-hour time limit."
     ],
