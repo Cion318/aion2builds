@@ -9,7 +9,7 @@
  * The site plans its stage paths from these pick rates (js/app.js, Daevanion tab).
  *
  * No dependencies, Node 20+. One request at a time with a pause in between.
- * Env: SAMPLE (characters per class, default 16), CHECK (roster entries checked per class, default 24),
+ * Env: SAMPLE (characters per class, default 50), CHECK (roster entries checked per class, default 50),
  *      DELAY_MS (default 300), ONLY (comma list of classes), DRY_RUN=1, CACHE=dir (keep raw answers there, for testing).
  */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -21,8 +21,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UA = "aion2builds-data-updater (+https://github.com/cion318/aion2builds)";
 const SITE = "https://aion2.plaync.com";
 const SEARCH = "https://api-search.plaync.com/aion2global/search/v2/character";
-const SAMPLE = +process.env.SAMPLE || 16;
-const CHECK = +process.env.CHECK || 24;
+const SAMPLE = +process.env.SAMPLE || 50;
+const CHECK = +process.env.CHECK || 50;
 const DELAY = process.env.DELAY_MS != null ? +process.env.DELAY_MS : 300;
 const ONLY = (process.env.ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
 const DRY = process.env.DRY_RUN === "1";
@@ -181,7 +181,7 @@ async function main() {
   if (DRY) return;
   out.date = today();
   out.updated = new Date().toISOString();
-  out.sample = `EU top ${CHECK} per class by combat power, ${SAMPLE} sampled`;
+  out.sample = SAMPLE >= CHECK ? `EU top ${CHECK} per class by combat power` : `EU top ${CHECK} per class by combat power, ${SAMPLE} sampled`;
   out.src = `${SITE}/en-us/characters/index`;
   await writeFile(path.join(ROOT, "js/data/daevanion-meta.js"),
     `/* Daevanion boards, built ${out.date} by scripts/update-daevanion.mjs from NCSoft's public AION 2 character info (${out.sample}).\n` +
