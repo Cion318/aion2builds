@@ -11,8 +11,8 @@
  *                           merged with the old file, so skills seen once stay in the pool
  *
  * No dependencies, Node 20+. Polite by design: one request at a time with a pause in between.
- * Env: SAMPLE (characters per class, default 16), CHECK (roster entries checked per class, default 24),
- *      DELAY_MS (pause before each request, default 300), PARALLEL (item requests in flight, default 3), ONLY (comma list of classes, for testing),
+ * Env: SAMPLE (characters per class, default 50), CHECK (roster entries checked per class, default 50),
+ *      DELAY_MS (pause before each request, default 300), PARALLEL (item requests in flight, default 5), ONLY (comma list of classes, for testing),
  *      DRY_RUN=1 (print a summary, write nothing).
  */
 import { readFile, writeFile } from "node:fs/promises";
@@ -23,10 +23,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UA = "aion2builds-data-updater (+https://github.com/cion318/aion2builds)";
 const SITE = "https://aion2.plaync.com";
 const SEARCH = "https://api-search.plaync.com/aion2global/search/v2/character";
-const SAMPLE = +process.env.SAMPLE || 16;
-const CHECK = +process.env.CHECK || 24;
+const SAMPLE = +process.env.SAMPLE || 50;
+const CHECK = +process.env.CHECK || 50;
 const DELAY = process.env.DELAY_MS != null ? +process.env.DELAY_MS : 300;
-const PARALLEL = +process.env.PARALLEL || 3; // item detail requests in flight per character
+const PARALLEL = +process.env.PARALLEL || 5; // item detail requests in flight per character
 const ONLY = (process.env.ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
 const DRY = process.env.DRY_RUN === "1";
 const MIN_PER_CLASS = 6; // fewer usable characters than this: keep the old data for that class
@@ -232,7 +232,7 @@ async function main() {
   if (!updated.length) throw new Error("No class could be updated; nothing changed.");
   if (DRY) return;
 
-  const sample = `EU top ${CHECK} per class by combat power, ${SAMPLE} sampled`;
+  const sample = SAMPLE >= CHECK ? `EU top ${CHECK} per class by combat power` : `EU top ${CHECK} per class by combat power, ${SAMPLE} sampled`;
   if (!gear.pvpDate) gear.pvpDate = gear.date; // the PvP block is not rebuilt; keep the date of its manual read
   gear.src = arc.src = `${SITE}/en-us/characters/index`;
   gear.srcName = arc.srcName = "NCSoft character info";

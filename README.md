@@ -12,8 +12,8 @@ Private fan project. Not affiliated with NCSoft. Item and card art loads from th
 `js/data/gear-meta.js`, `js/data/arcana-meta.js` and `js/data/arcana-pools.js` from NCSoft's public AION 2 character info:
 
 1. `scripts/roster.json` lists the EU top 50 per class (from the aion2index ranking, copied by hand).
-2. `scripts/update-meta.mjs` looks up the first 24 of each class, sorts them by their current combat power,
-   and reads the gear, Soul Binding lines and Arcana of the strongest 16.
+2. `scripts/update-meta.mjs` looks up all 50 of each class and reads the gear, Soul Binding lines and
+   Arcana of every one it finds (about 11,000 requests, roughly 1.5 hours).
 3. If the data changed, the workflow commits it and GitHub Pages republishes the site.
 
 The top-player list (`scripts/roster.json`, field `updated`) should be refreshed weekly: after 7 days the site shows a warning bottom right (also when the daily update has not run for 3 days).
