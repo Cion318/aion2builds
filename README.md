@@ -12,8 +12,8 @@ Private fan project. Not affiliated with NCSoft. Item and card art loads from th
 `js/data/gear-meta.js`, `js/data/arcana-meta.js` and `js/data/arcana-pools.js` from NCSoft's public AION 2 character info:
 
 1. `scripts/roster.json` lists the EU top 50 per class (from the aion2index ranking, copied by hand).
-2. `scripts/update-meta.mjs` looks up the first 24 of each class, sorts them by their current combat power,
-   and reads the gear, Soul Binding lines and Arcana of the strongest 16.
+2. `scripts/update-meta.mjs` looks up all 50 of each class and reads the gear, Soul Binding lines and
+   Arcana of every one it finds (about 11,000 requests, roughly 1.5 hours).
 3. If the data changed, the workflow commits it and GitHub Pages republishes the site.
 
 The top-player list (`scripts/roster.json`, field `updated`) should be refreshed weekly: after 7 days the site shows a warning bottom right (also when the daily update has not run for 3 days).
@@ -28,12 +28,12 @@ last manual read. Refresh `scripts/roster.json` now and then, when the top of th
 ## Daevanion boards
 
 The Daevanion tab draws every board from NCSoft's official character info, the same data aion2index shows:
-`scripts/update-daevanion.mjs` reads the boards of the strongest roster players per class (16 of the first 24) and writes
+`scripts/update-daevanion.mjs` reads the boards of the strongest roster players per class (all 50 per class) and writes
 `js/data/daevanion-meta.js` (node layout, effects, and how many of them opened each node). `scripts/plan-daevanion.mjs` then
 builds `js/data/daevanion-plans.js`: the stage targets per class and mode follow those picks (skills that few top players level
 are marked *skip*), and the path planner prefers Attack, Critical Hit and the other damage stats and avoids Max MP and
 Critical Hit Resist. The rules are at the top of `plan-daevanion.mjs`; the Ariel, Azphel and Marchutan plans are written there
-by hand. Both scripts run in the daily workflow after `update-meta.mjs`. Button *Top 16 players* on the board shows the picks.
+by hand. Both scripts run in the daily workflow after `update-meta.mjs`. Button *Top N players* on the board shows the picks.
 
 ## Arcana calculator
 
